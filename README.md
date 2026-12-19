@@ -104,15 +104,16 @@ GitHub Actions runs the same tests on every push to `main` and on every pull req
 |---|---|---|
 | Data cleaning | `test_data_utils.py` | Normalization, empty columns, leading gaps, delisted tickers, market cap formatting, price loading (mocked) |
 | Technical analysis | `test_technical_analysis.py` | All indicators present and plausible, summary per ticker, missing data, yfinance column handling |
+| Time logic | `test_time_logic.py` | Greeting boundaries, configured time zone, market status on weekdays/weekends, no time values frozen at import |
 | Sector performance | `test_sectors.py` | One row per sector, performance calculation, missing ETF |
 | Sector lists | `test_stocks.py` | No ticker in more than one sector, ten tickers per sector |
-| Dashboard | `test_dashboard.py` | Smoke test: the whole app renders without errors (mocked data) |
+| Dashboard | `test_dashboard.py` | Smoke test: the whole app renders without errors (mocked data); greeting and date update on rerun |
 
 ### Latest run
 
 | Date | Tests | Passed | Failed | Coverage |
 |---|---|---|---|---|
-| 2026-12-19 | 35 | 35 | 0 | 80 % |
+| 2026-12-19 | 54 | 54 | 0 | 81 % |
 
 ---
 
@@ -122,6 +123,7 @@ All tuneable constants live in `config.py`:
 
 | Constant | Description |
 |---|---|
+| `LOCAL_TIMEZONE` | Time zone for date, greeting and market status |
 | `VIX_LOW_THRESHOLD` | VIX below this → green (low fear) |
 | `VIX_MODERATE_THRESHOLD` | VIX below this → yellow (moderate) |
 | `CACHE_TTL_PRICES` | Price data cache duration (default: 6h) |

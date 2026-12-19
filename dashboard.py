@@ -3,7 +3,7 @@ import pandas as pd
 import plotly.express as px
 
 from stocks import STOCKS, DEFAULT_STOCKS
-from time_logic import greeting, now, nyse_nasdaq, lse, tse, crypto, dax_six
+from time_logic import get_now, get_greeting, get_market_status
 from sectors import show_top_10_dialog, get_sector_performance
 from technical_analysis import get_ta_summary_for_ticker
 from vix import render_vix_widget
@@ -42,6 +42,11 @@ if "name" not in st.session_state:
 if "edit_mode" not in st.session_state:
     st.session_state.edit_mode = False
 
+
+# Evaluated on every rerun, so date, greeting and market status stay current
+now = get_now()
+greeting = get_greeting(now)
+market_status = get_market_status(now)
 
 header_left, header_right = st.columns([0.75, 0.25], gap="xsmall")
 
@@ -84,22 +89,12 @@ with header_left:
     def dot(color: str, label: str) -> str:
         return f'<span style="color:{color};">●</span> {label}'
 
-    nyse_color    = COLOR_MARKET_OPEN if nyse_nasdaq else COLOR_MARKET_CLOSED
-    lse_color     = COLOR_MARKET_OPEN if lse         else COLOR_MARKET_CLOSED
-    tse_color     = COLOR_MARKET_OPEN if tse         else COLOR_MARKET_CLOSED
-    dax_six_color = COLOR_MARKET_OPEN if dax_six     else COLOR_MARKET_CLOSED
-    crypto_color  = COLOR_MARKET_OPEN if crypto      else COLOR_MARKET_CLOSED
-
+    status_dots = " &nbsp;&nbsp;".join(
+        dot(COLOR_MARKET_OPEN if is_open else COLOR_MARKET_CLOSED, exchange)
+        for exchange, is_open in market_status.items()
+    )
     st.markdown(
-        f'<p style="font-size:0.9rem; color:#aaa; margin:0.3rem;">'
-        f'{dot(nyse_color,"NYSE")} &nbsp;&nbsp;'
-        f'{dot(nyse_color,"NASDAQ")} &nbsp;&nbsp;'
-        f'{dot(lse_color,"LSE")} &nbsp;&nbsp;'
-        f'{dot(tse_color,"TSE")} &nbsp;&nbsp;'
-        f'{dot(dax_six_color,"DAX")} &nbsp;&nbsp;'
-        f'{dot(dax_six_color,"SIX")} &nbsp;&nbsp;'
-        f'{dot(crypto_color,"Crypto")}'
-        f'</p>',
+        f'<p style="font-size:0.9rem; color:#aaa; margin:0.3rem;">{status_dots}</p>',
         unsafe_allow_html=True,
     )
 
