@@ -95,34 +95,35 @@ STOCKS = [
     "BIRK",
     "SRFM"
 ]
-#MAG7 als Default für Tests
+# Magnificent 7 as default selection
 DEFAULT_STOCKS = ["AAPL", "MSFT", "GOOGL", "NVDA", "AMZN", "TSLA", "META"]
 
-#ETF Sektoren Performance
-SEKTOREN_ETFS = {
-    "Technologie": "XLK",
-    "Gesundheitswesen": "XLV",
-    "Finanzwesen": "XLF",
-    "Nicht-Basiskonsumgüter": "XLY",
-    "Kommunikationsdienste": "XLC",
-    "Industrie": "XLI",
-    "Basiskonsumgüter": "XLP",
-    "Energie": "XLE",
-    "Versorger": "XLU",
-    "Immobilien": "XLRE",
-    "Rohstoffe": "XLB"
+# SPDR Select Sector ETFs (sectors of the S&P 500)
+SECTOR_ETFS = {
+    "Technology": "XLK",
+    "Health Care": "XLV",
+    "Financials": "XLF",
+    "Consumer Discretionary": "XLY",
+    "Communication Services": "XLC",
+    "Industrials": "XLI",
+    "Consumer Staples": "XLP",
+    "Energy": "XLE",
+    "Utilities": "XLU",
+    "Real Estate": "XLRE",
+    "Materials": "XLB",
 }
 
-TOP_10_SEKTOREN = {
-    "Technologie": ["AAPL", "MSFT", "NVDA", "AVGO", "ORCL", "ADBE", "CRM", "AMD", "ACN", "CSCO"],
-    "Gesundheitswesen": ["LLY", "UNH", "JNJ", "MRK", "ABBV", "TMO", "DHR", "ABT", "PFE", "AMGN"],
-    "Finanzwesen": ["BRK-B", "JPM", "V", "MA", "BAC", "WFC", "SPGI", "GS", "MS", "AXP"],
-    "Nicht-Basiskonsumgüter": ["AMZN", "TSLA", "HD", "MCD", "NKE", "LOW", "SBUX", "BKNG", "TJX", "TGT"],
-    "Kommunikationsdienste": ["GOOGL", "META", "NFLX", "DIS", "CMCSA", "TMUS", "VZ", "T", "CHTR", "EA"],
-    "Industrie": ["GE", "CAT", "HON", "BA", "UNP", "UPS", "RTX", "LMT", "DE", "ADP"],
-    "Basiskonsumgüter": ["PG", "PEP", "KO", "WMT", "COST", "PM", "MO", "MDLZ", "TGT", "CL"],
-    "Energie": ["XOM", "CVX", "COP", "SLB", "EOG", "MPC", "PSX", "VLO", "OXY", "WMB"],
-    "Versorger": ["NEE", "DUK", "SO", "SRE", "AEP", "D", "EXC", "XEL", "ED", "PEG"],
-    "Immobilien": ["PLD", "AMT", "EQIX", "WELL", "PSA", "SPG", "O", "DLR", "CSGP", "CCI"],
-    "Rohstoffe": ["LIN", "SHW", "FCX", "ECL", "NEM", "APD", "NUE", "DOW", "CTVA", "VMC"]
+# Ten large companies per sector, shown in the sector popup
+TOP_10_BY_SECTOR = {
+    "Technology": ["AAPL", "MSFT", "NVDA", "AVGO", "ORCL", "ADBE", "CRM", "AMD", "ACN", "CSCO"],
+    "Health Care": ["LLY", "UNH", "JNJ", "MRK", "ABBV", "TMO", "DHR", "ABT", "PFE", "AMGN"],
+    "Financials": ["BRK-B", "JPM", "V", "MA", "BAC", "WFC", "SPGI", "GS", "MS", "AXP"],
+    "Consumer Discretionary": ["AMZN", "TSLA", "HD", "MCD", "NKE", "LOW", "SBUX", "BKNG", "TJX", "ORLY"],
+    "Communication Services": ["GOOGL", "META", "NFLX", "DIS", "CMCSA", "TMUS", "VZ", "T", "CHTR", "EA"],
+    "Industrials": ["GE", "CAT", "HON", "BA", "UNP", "UPS", "RTX", "LMT", "DE", "ADP"],
+    "Consumer Staples": ["PG", "PEP", "KO", "WMT", "COST", "PM", "MO", "MDLZ", "TGT", "CL"],
+    "Energy": ["XOM", "CVX", "COP", "SLB", "EOG", "MPC", "PSX", "VLO", "OXY", "WMB"],
+    "Utilities": ["NEE", "DUK", "SO", "SRE", "AEP", "D", "EXC", "XEL", "ED", "PEG"],
+    "Real Estate": ["PLD", "AMT", "EQIX", "WELL", "PSA", "SPG", "O", "DLR", "CSGP", "CCI"],
+    "Materials": ["LIN", "SHW", "FCX", "ECL", "NEM", "APD", "NUE", "DOW", "CTVA", "VMC"],
 }
