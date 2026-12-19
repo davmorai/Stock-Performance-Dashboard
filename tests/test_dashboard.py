@@ -1,10 +1,14 @@
 """Smoke test: the whole dashboard renders offline with mocked market data."""
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 import pytest
 import yfinance as yf
 from streamlit.testing.v1 import AppTest
+
+from config import LOCAL_TIMEZONE
 
 DASHBOARD = Path(__file__).parent.parent / "dashboard.py"
 
@@ -44,3 +48,24 @@ def test_dashboard_renders_without_errors(fake_yahoo):
     assert not app.error
     assert [h.value for h in app.header] == ["Technical Analysis"]
     assert [m.label for m in app.metric][:2] == ["Best stock", "Worst stock"]
+
+
+def test_dashboard_greeting_updates_on_rerun_without_restart(fake_yahoo, monkeypatch):
+    import time_logic
+
+    tz = ZoneInfo(LOCAL_TIMEZONE)
+    app = AppTest.from_file(str(DASHBOARD), default_timeout=60)
+
+    monkeypatch.setattr(time_logic, "get_now", lambda: datetime(2026, 12, 16, 8, 0, tzinfo=tz))
+    app.run()
+    assert "Good morning" in _page_html(app)
+    assert "Wednesday, December 16, 2026" in _page_html(app)
+
+    monkeypatch.setattr(time_logic, "get_now", lambda: datetime(2026, 12, 17, 20, 0, tzinfo=tz))
+    app.run()
+    assert "Good evening" in _page_html(app)
+    assert "Thursday, December 17, 2026" in _page_html(app)
+
+
+def _page_html(app: AppTest) -> str:
+    return "\n".join(m.value for m in app.markdown)
