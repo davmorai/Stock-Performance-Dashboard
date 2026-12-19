@@ -58,53 +58,30 @@ A personal stock market dashboard built with Streamlit — featuring portfolio t
 ├── styles.py             # Custom CSS injection
 ├── data/
 │   └── name.csv          # Persisted user name
-└── requirements.txt
+├── tests/                # pytest test suite
+├── pyproject.toml        # Project metadata, dependencies, pytest config
+└── uv.lock               # Locked dependency versions
 ```
 
 ---
 ## Getting Started
 
 ### Prerequisites
-* Python 3.9+ installed ([python.org](https://www.python.org/downloads/))
+* [uv](https://docs.astral.sh/uv/) installed (it also installs Python 3.11+ if needed)
 * Git installed ([git-scm.com](https://git-scm.com/))
 
----
-
 ### Installation & Setup
-
-**1. Clone the repository**
 ```bash
 git clone https://github.com/davmorai/Stock-Performance-Dashboard.git
 cd Stock-Performance-Dashboard
-
+uv sync
+uv run streamlit run dashboard.py
 ```
-**2. Create and activate a virtual environment**
 
-Windows:
+### Running tests
 ```bash
-py -m venv venv
-.\venv\Scripts\activate
-
+uv run pytest
 ```
-macOS / Linux:
-```bash
-python3 -m venv venv
-source venv/bin/activate
-
-```
-
-**3. Install dependencies**
-```bash
-pip install -r requirements.txt 
-
-```
-Note (Windows without venv): If pip is not recognized, use py -m pip install -r requirements.txt.
-
-**4. Run the application**
-```bash
-streamlit run dashboard.py
-```
-(Alternative: python -m streamlit run dashboard.py)
 
 ---
 
