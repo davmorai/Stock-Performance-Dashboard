@@ -10,10 +10,10 @@ from config import (
     VIX_COLOR_LOW,
     VIX_COLOR_MODERATE,
     VIX_COLOR_HIGH,
-) #einzelne konstanten
+)
 
 def fetch_vix_value():
-    """Daten holen von yfinance VIX data"""
+    """Fetch the latest VIX value from yfinance."""
     try:
         vix = yf.Ticker(VIX_TICKER)
         vix_data = vix.history(period="1d")
@@ -31,7 +31,7 @@ def get_vix_status(vix_value):
     return "High", VIX_COLOR_HIGH
 
 def build_vix_figure(vix_value, vix_color):
-    """Gauge Figure Plotly"""
+    """Build the Plotly gauge figure."""
     fig = go.Figure(go.Indicator(
         mode="gauge+number",
         value=vix_value,
@@ -61,7 +61,7 @@ def build_vix_figure(vix_value, vix_color):
 
 
 def render_vix_widget():
-    """Vix Widget rendern"""
+    """Render the VIX widget."""
     vix_value = fetch_vix_value()
     if vix_value is None:
         st.markdown('<div style="color: #aaa; font-size: 0.85rem;">VIX data unavailable</div>', unsafe_allow_html=True)

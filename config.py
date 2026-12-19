@@ -1,46 +1,48 @@
- 
-# --- Dateipfade ---
+
+# --- File paths ---
 DATA_DIR  = "data"
 NAME_FILE = "data/name.csv"
- 
+
 # --- VIX ---
 VIX_TICKER    = "^VIX"
 VIX_MAX_RANGE = 80
- 
+
 VIX_LOW_THRESHOLD      = 15
 VIX_MODERATE_THRESHOLD = 25
- 
+
 VIX_COLOR_LOW      = "#4CAF50"
 VIX_COLOR_MODERATE = "#FFB300"
 VIX_COLOR_HIGH     = "#FF4B4B"
- 
-# --- Markt-Farben (Öffnungsstatus) ---
+
+# --- Market colors (open/closed status) ---
 COLOR_MARKET_OPEN   = "#4CAF50"
 COLOR_MARKET_CLOSED = "#666666"
- 
-# --- Zeithorizonte (Anzeigename → yfinance period) ---
+
+# --- Chart periods (display name -> yfinance period) ---
 HORIZON_MAP = {
-    "5 Tage":   "5d",
-    "1 Monat":  "1mo",
-    "3 Monate": "3mo",
-    "6 Monate": "6mo",
-    "1 Jahr":   "1y",
-    "2 Jahre":  "2y",
-    "5 Jahre":  "5y",
-    "10 Jahre": "10y",
-    "20 Jahre": "20y",
-    "Max.":     "max",
+    "5 days":   "5d",
+    "1 month":  "1mo",
+    "3 months": "3mo",
+    "6 months": "6mo",
+    "1 year":   "1y",
+    "2 years":  "2y",
+    "5 years":  "5y",
+    "10 years": "10y",
+    "20 years": "20y",
+    "Max":      "max",
 }
- 
-# --- Sektorperformance-Zeiträume (Anzeigename → Tage) ---
-SEKTOR_ZEIT_MAP = {
-    "1 Woche":  7,
-    "1 Monat":  30,
-    "6 Monate": 180,
-    "1 Jahr":   365,
-    "5 Jahre":  1825,
+DEFAULT_HORIZON = "6 months"
+
+# --- Sector performance periods (display name -> days) ---
+SECTOR_PERIOD_MAP = {
+    "1 week":   7,
+    "1 month":  30,
+    "6 months": 180,
+    "1 year":   365,
+    "5 years":  1825,
 }
- 
+DEFAULT_SECTOR_PERIOD = "1 month"
+
 # --- Cache TTL ---
-CACHE_TTL_KURSE   = 6 * 60 * 60   # 6 Stunden  (Kursdaten)
-CACHE_TTL_SEKTOR  = 60 * 60        # 1 Stunde   (Sektordaten)
+CACHE_TTL_PRICES = 6 * 60 * 60   # 6 hours (price data)
+CACHE_TTL_SECTOR = 60 * 60       # 1 hour  (sector data)

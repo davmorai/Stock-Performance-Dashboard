@@ -24,6 +24,7 @@ A personal stock market dashboard built with Streamlit — featuring portfolio t
 
 **Sector Performance**
 - ETF-based sector heatmap (treemap) using SPDR sector ETFs (XLK, XLV, XLF, ...)
+- Covers the 11 sectors of the S&P 500 (US companies)
 - Selectable time periods: 1 week, 1 month, 6 months, 1 year, 5 years
 - Click any sector to open a popup with the Top 10 companies by market cap
 - Shows daily change (%) and market cap per company
@@ -50,7 +51,7 @@ A personal stock market dashboard built with Streamlit — featuring portfolio t
 ├── config.py             # Constants (thresholds, TTLs, maps)
 ├── stocks.py             # Ticker lists, sector ETFs, Top 10 per sector
 ├── data_utils.py         # Data loading, caching, normalization, helpers
-├── sektor_details.py     # Sector performance + Top 10 popup dialog
+├── sectors.py            # Sector performance + Top 10 popup dialog
 ├── technical_analysis.py # TA indicators and summary per ticker
 ├── vix.py                # VIX gauge widget
 ├── time_logic.py         # Greeting logic and market open/close checks
@@ -115,10 +116,12 @@ All tuneable constants live in `config.py`:
 |---|---|
 | `VIX_LOW_THRESHOLD` | VIX below this → green (low fear) |
 | `VIX_MODERATE_THRESHOLD` | VIX below this → yellow (moderate) |
-| `CACHE_TTL_KURSE` | Price data cache duration (default: 6h) |
-| `CACHE_TTL_SEKTOR` | Sector data cache duration (default: 1h) |
+| `CACHE_TTL_PRICES` | Price data cache duration (default: 6h) |
+| `CACHE_TTL_SECTOR` | Sector data cache duration (default: 1h) |
 | `HORIZON_MAP` | Display name → yfinance period mapping |
-| `SEKTOR_ZEIT_MAP` | Display name → days mapping for sector view |
+| `DEFAULT_HORIZON` | Period selected on start |
+| `SECTOR_PERIOD_MAP` | Display name → days mapping for sector view |
+| `DEFAULT_SECTOR_PERIOD` | Sector period selected on start |
 
 ---
 
