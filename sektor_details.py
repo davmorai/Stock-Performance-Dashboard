@@ -99,5 +99,5 @@ def zeige_top_10_bereich(geklickter_sektor: str) -> None:
             "Heute %":     st.column_config.TextColumn("Tagesveränderung"),
         },
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
     )

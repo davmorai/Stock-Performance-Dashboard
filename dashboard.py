@@ -199,7 +199,7 @@ with right_cell:
         xaxis_title="Datum",
         yaxis_title="Normalisierter Preis",
     )
-    st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": True})
+    st.plotly_chart(fig, width="stretch", config={"displayModeBar": True})
 
 
 #Start TA 
@@ -218,7 +218,7 @@ summary_df = pd.DataFrame(
 if summary_df.empty:
     st.warning("Für die ausgewählten Aktien konnten keine technischen Kennzahlen berechnet werden.")
 else:
-    st.dataframe(summary_df, use_container_width=True)
+    st.dataframe(summary_df, width="stretch")
  
     first = summary_df.iloc[0]
     metric_cols = st.columns(4)
@@ -260,7 +260,7 @@ if not df_perf.empty:
  
     event = st.plotly_chart(
         fig_tree,
-        use_container_width=True,
+        width="stretch",
         on_select="rerun",
         key=f"treemap_sektor_{auswahl}",
     )
