@@ -1,5 +1,7 @@
 # Stock Performance Dashboard
 
+[![Tests](https://github.com/davmorai/Stock-Performance-Dashboard/actions/workflows/tests.yml/badge.svg)](https://github.com/davmorai/Stock-Performance-Dashboard/actions/workflows/tests.yml)
+
 A personal stock market dashboard built with Streamlit — featuring portfolio tracking, sector heatmaps, technical analysis, and real-time market data via yfinance.
 
 ---
@@ -58,7 +60,12 @@ A personal stock market dashboard built with Streamlit — featuring portfolio t
 ├── styles.py             # Custom CSS injection
 ├── data/
 │   └── name.csv          # Persisted user name
-├── tests/                # pytest test suite
+├── tests/
+│   ├── conftest.py       # Shared fixtures; blocks Yahoo Finance in tests
+│   ├── fixtures/         # Sample market data (CSV)
+│   └── test_*.py         # Test modules
+├── .github/workflows/
+│   └── tests.yml         # Runs the tests on every push and pull request
 ├── pyproject.toml        # Project metadata, dependencies, pytest config
 └── uv.lock               # Locked dependency versions
 ```
@@ -78,10 +85,34 @@ uv sync
 uv run streamlit run dashboard.py
 ```
 
-### Running tests
+---
+
+## Testing
+
+Tests use [pytest](https://docs.pytest.org) and run completely offline: Yahoo Finance is blocked in all tests, market data comes from the CSV files in `tests/fixtures/`.
+
 ```bash
-uv run pytest
+uv run pytest                                      # run all tests
+uv run pytest --cov --cov-report=term-missing      # with coverage report
 ```
+
+GitHub Actions runs the same tests on every push to `main` and on every pull request.
+
+### Tested areas
+
+| Area | Test file | What is tested |
+|---|---|---|
+| Data cleaning | `test_data_utils.py` | Normalization, empty columns, leading gaps, delisted tickers, market cap formatting, price loading (mocked) |
+| Technical analysis | `test_technical_analysis.py` | All indicators present and plausible, summary per ticker, missing data, yfinance column handling |
+| Sector performance | `test_sectors.py` | One row per sector, performance calculation, missing ETF |
+| Sector lists | `test_stocks.py` | No ticker in more than one sector, ten tickers per sector |
+| Dashboard | `test_dashboard.py` | Smoke test: the whole app renders without errors (mocked data) |
+
+### Latest run
+
+| Date | Tests | Passed | Failed | Coverage |
+|---|---|---|---|---|
+| 2026-12-19 | 35 | 35 | 0 | 80 % |
 
 ---
 
@@ -105,7 +136,7 @@ All tuneable constants live in `config.py`:
 ## Roadmap
 
 - [ ] Performance & Caching Optimization: Implement asynchronous/parallel data fetching and refine cache invalidation to prevent slow initial loads
-- [ ] Unit-tests for edge-cases around Stock Split/ Reverse-Split and also for data utilities and TA computations
+- [ ] Unit tests for edge cases around stock splits / reverse splits
 - [ ] News feed with sentiment analysis or economic calendar
 - [ ] Additional TA indicators and signal overlays
 - [ ] Expand stock universe beyond US markets and overall Global Etf's
