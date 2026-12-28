@@ -22,9 +22,9 @@ def update_data():
     return _load("update-data.yml")
 
 
-def test_update_data_runs_on_schedule_and_manually(update_data):
-    assert update_data["on"]["schedule"] == [{"cron": "30 22 * * 1-5"}]
-    assert "workflow_dispatch" in update_data["on"]
+def test_update_data_runs_manually_only(update_data):
+    # No schedule by default; the README explains how to enable a daily run
+    assert list(update_data["on"]) == ["workflow_dispatch"]
 
 
 def test_update_data_may_push(update_data):
