@@ -1,6 +1,6 @@
 [project]
 name = "stock-performance-dashboard"
-version = "0.1.0"
+version = "1.0.0"
 description = "Personal stock market dashboard built with Streamlit"
 readme = "README.md"
 requires-python = ">=3.11"
