@@ -4,7 +4,7 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 
-from stocks import STOCKS, DEFAULT_STOCKS
+from stocks import STOCKS, DEFAULT_STOCKS, SECTOR_ETFS
 from time_logic import get_now, get_greeting, get_market_status, get_next_change
 from sectors import show_top_10_dialog, get_sector_performance
 from technical_analysis import build_ta_table
@@ -12,6 +12,7 @@ from vix import render_vix_widget
 from styles import apply_custom_css
 from browser_storage import browser_name
 from data_utils import (
+    ensure_prices,
     normalized_and_clean,
     load_data,
 )
@@ -158,17 +159,12 @@ else:
 right_cell = cols[1].container(border=True, height="stretch", vertical_alignment="center")
 
 
-# --- Load & clean prices ---
-try:
-    data = load_data(tuple(tickers), HORIZON_MAP[horizon])
-except Exception as e:
-    message = str(e) or "Unknown error while loading data."
-    if "rate limit" in message.lower() or "429" in message:
-        st.warning("Yahoo Finance rate limit reached :(\nPlease try again later.")
-        load_data.clear()
-        st.stop()
-    st.error(f"Error while loading data: {message}")
-    st.stop()
+# --- Load & clean prices (local price store, updated only when outdated) ---
+price_status = ensure_prices([*tickers, *SECTOR_ETFS.values()])
+if price_status.warning:
+    st.warning(price_status.warning)
+
+data = load_data(tuple(tickers), HORIZON_MAP[horizon])
 
 normalized, removed_tickers = normalized_and_clean(data)
 
@@ -221,6 +217,8 @@ with right_cell:
         yaxis_title="Normalized price",
     )
     st.plotly_chart(fig, width="stretch", config={"displayModeBar": True})
+    if price_status.as_of:
+        st.caption(f"Data as of {price_status.as_of:%Y-%m-%d}")
 
 
 # --- Technical analysis ---

@@ -3,30 +3,27 @@ import yfinance as yf
 import pandas as pd
 from stocks import TOP_10_BY_SECTOR, SECTOR_ETFS
 from config import CACHE_TTL_SECTOR
-from data_utils import format_marketcap, style_daychange
+from data_utils import format_marketcap, get_store, style_daychange
+from pipeline import price_store
 
 
 # --- Sector performance ---
-@st.cache_data(ttl=CACHE_TTL_SECTOR)
 def get_sector_performance(horizon_days: int) -> pd.DataFrame:
-    """ETF performance per sector for a given period in days."""
-    tickers = list(SECTOR_ETFS.values())
-    raw_data = yf.download(tickers, period=f"{horizon_days}d", progress=False)
+    """ETF performance per sector over the last `horizon_days` calendar days (from the price store)."""
+    store = get_store()
+    if store.empty:
+        return pd.DataFrame(columns=["Sector", "Performance %"])
+    start = store["date"].max() - pd.Timedelta(days=horizon_days)
+    closes = price_store.read_prices(SECTOR_ETFS.values(), start=start, store=store)
+
     results = []
+    for name, ticker in SECTOR_ETFS.items():
+        series = closes[ticker].dropna()
+        if len(series) > 1:
+            perf = (series.iloc[-1] / series.iloc[0] - 1) * 100
+            results.append({"Sector": name, "Performance %": round(perf, 2)})
 
-    if raw_data is not None and "Close" in raw_data:
-        data = raw_data["Close"]
-        for name, ticker in SECTOR_ETFS.items():
-            if ticker in data.columns:
-                series = data[ticker].dropna()
-                if len(series) > 1:
-                    perf = (series.iloc[-1] / series.iloc[0] - 1) * 100
-                    results.append({
-                        "Sector": name,
-                        "Performance %": round(perf, 2),
-                    })
-
-    return pd.DataFrame(results)
+    return pd.DataFrame(results, columns=["Sector", "Performance %"])
 
 
 # --- Top 10 per sector ---
