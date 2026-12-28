@@ -107,3 +107,48 @@ def test_dashboard_ta_values_do_not_change_with_chart_period(fake_yahoo, monkeyp
     assert set(ta_periods) == {"2y"}
     pd.testing.assert_frame_equal(table_default, table_one_month)
     assert "n/a = not enough price history for this indicator" in [c.value for c in app.caption]
+
+
+@pytest.fixture
+def first_ticker_without_ta_data(fake_yahoo, monkeypatch, yf_download_frame):
+    """AAPL (first default ticker) returns no data for the technical analysis download."""
+
+    def download(tickers, *args, **kwargs):
+        if tickers == "AAPL":
+            return pd.DataFrame()
+        return yf_download_frame([tickers] if isinstance(tickers, str) else list(tickers))
+
+    monkeypatch.setattr(yf, "download", download)
+
+
+def test_dashboard_ta_ticker_without_data_is_listed_and_left_out(first_ticker_without_ta_data):
+    app = AppTest.from_file(str(DASHBOARD), default_timeout=60)
+
+    app.run()
+
+    assert not app.exception
+    assert any("No price data for technical analysis: AAPL" in w.value for w in app.warning)
+    assert "AAPL" not in app.dataframe[0].value.index
+    ta_metrics = [m.value for m in app.metric][2:]
+    assert ta_metrics and not any("nan" in str(v).lower() for v in ta_metrics)
+
+
+def test_dashboard_ta_details_follow_selected_ticker(fake_yahoo):
+    app = AppTest.from_file(str(DASHBOARD), default_timeout=60)
+    app.run()
+
+    app.selectbox(key="ta_detail_ticker").set_value("NVDA").run()
+
+    assert not app.exception
+    assert [m.value for m in app.metric][2] == "NVDA"
+
+
+def test_dashboard_ta_details_survive_removing_selected_ticker(fake_yahoo):
+    app = AppTest.from_file(str(DASHBOARD), default_timeout=60)
+    app.run()
+    app.selectbox(key="ta_detail_ticker").set_value("NVDA").run()
+
+    app.multiselect[0].unselect("NVDA").run()
+
+    assert not app.exception
+    assert [m.value for m in app.metric][2] != "NVDA"

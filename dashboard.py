@@ -5,7 +5,7 @@ import plotly.express as px
 from stocks import STOCKS, DEFAULT_STOCKS
 from time_logic import get_now, get_greeting, get_market_status, get_next_change
 from sectors import show_top_10_dialog, get_sector_performance
-from technical_analysis import get_ta_summary_for_ticker
+from technical_analysis import build_ta_table
 from vix import render_vix_widget
 from styles import apply_custom_css
 from data_utils import (
@@ -219,9 +219,10 @@ st.markdown(
     "Values are based on daily prices of the last 2 years, independent of the chart period."
 )
 
-summary_df = pd.DataFrame(
-    [get_ta_summary_for_ticker(t) for t in tickers]
-).set_index("Ticker")
+summary_df, tickers_without_data = build_ta_table(tickers)
+
+if tickers_without_data:
+    st.warning(f"No price data for technical analysis: {', '.join(tickers_without_data)}")
 
 
 def fmt(value) -> str:
@@ -241,12 +242,13 @@ else:
     )
     st.caption("n/a = not enough price history for this indicator")
 
-    first = summary_df.iloc[0]
+    detail_ticker = st.selectbox("Show details for", options=list(summary_df.index), key="ta_detail_ticker")
+    details = summary_df.loc[detail_ticker]
     metric_cols = st.columns(4)
-    metric_cols[0].metric("Ticker",  summary_df.index[0])
-    metric_cols[1].metric("RSI 14",  fmt(first["RSI 14"]))
-    metric_cols[2].metric("Trend",   fmt(first["Trend"]))
-    metric_cols[3].metric("ATR 14",  fmt(first["ATR 14"]))
+    metric_cols[0].metric("Ticker",  detail_ticker)
+    metric_cols[1].metric("RSI 14",  fmt(details["RSI 14"]))
+    metric_cols[2].metric("Trend",   fmt(details["Trend"]))
+    metric_cols[3].metric("ATR 14",  fmt(details["ATR 14"]))
 
 
 # --- Sector performance ---

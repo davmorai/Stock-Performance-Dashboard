@@ -24,6 +24,7 @@ A personal stock market dashboard built with Streamlit — featuring portfolio t
 - Per-ticker summary: RSI 14, MACD Diff, EMA 20/50/200, ATR 14, BB Width, Trend
 - Always uses 2 years of daily prices, independent of the chart period, so values don't change when you switch periods
 - Indicators that need more history than a stock has (e.g. EMA 200 for recent IPOs) show `n/a`
+- Tickers without price data are listed in a warning instead of showing empty rows; detail metrics for any selected ticker
 - Built on the `ta` library with full OHLCV data from yfinance
 
 **Sector Performance**
@@ -106,17 +107,17 @@ GitHub Actions runs the same tests on every push to `main` and on every pull req
 | Area | Test file | What is tested |
 |---|---|---|
 | Data cleaning | `test_data_utils.py` | Normalization, empty columns, leading gaps, delisted tickers, market cap formatting, price loading (mocked) |
-| Technical analysis | `test_technical_analysis.py` | Indicators plausible, fixed 2-year window, `n/a` for too little history (30 / 60 / 250 rows), missing data, yfinance column handling |
+| Technical analysis | `test_technical_analysis.py` | Indicators plausible, fixed 2-year window, `n/a` for too little history (30 / 60 / 250 rows), tickers without data left out and listed, yfinance column handling |
 | Time logic | `test_time_logic.py` | Greeting boundaries, configured time zone, no time values frozen at import, market status incl. holidays, early closes, Tokyo lunch break and DST gap weeks, next open/close |
 | Sector performance | `test_sectors.py` | One row per sector, performance calculation, missing ETF |
 | Sector lists | `test_stocks.py` | No ticker in more than one sector, ten tickers per sector |
-| Dashboard | `test_dashboard.py` | Smoke test: the whole app renders without errors (mocked data); greeting and date update on rerun; exchange tooltips; TA table unchanged when the chart period changes |
+| Dashboard | `test_dashboard.py` | Smoke test: the whole app renders without errors (mocked data); greeting and date update on rerun; exchange tooltips; TA table unchanged when the chart period changes; warning for tickers without data; ticker selection for details |
 
 ### Latest run
 
 | Date | Tests | Passed | Failed | Coverage |
 |---|---|---|---|---|
-| 2026-12-28 | 81 | 81 | 0 | 82 % |
+| 2026-12-28 | 86 | 86 | 0 | 83 % |
 
 ---
 

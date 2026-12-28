@@ -123,3 +123,14 @@ def get_ta_summary_for_ticker(ticker: str, period: str = TA_PERIOD) -> pd.Series
             "Trend": trend,
         }
     )
+
+
+def build_ta_table(tickers: list[str]) -> tuple[pd.DataFrame, list[str]]:
+    """TA summary per ticker (index = ticker) and the tickers that returned no price data."""
+    summaries = [get_ta_summary_for_ticker(t) for t in tickers]
+    without_data = [s["Ticker"] for s in summaries if len(s) == 1]
+    with_data = [s for s in summaries if len(s) > 1]
+
+    if not with_data:
+        return pd.DataFrame(), without_data
+    return pd.DataFrame(with_data).set_index("Ticker"), without_data
