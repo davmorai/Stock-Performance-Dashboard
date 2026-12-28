@@ -209,3 +209,14 @@ def test_dashboard_requests_vix_once_across_interactions(fake_yahoo, monkeypatch
 
     assert not app.exception
     assert len(requests) == 1
+
+
+def test_dashboard_ta_table_shows_na_instead_of_none(fake_yahoo):
+    # Sample data has about 120 trading days: too few for EMA 200
+    app = AppTest.from_file(str(DASHBOARD), default_timeout=60)
+
+    app.run()
+
+    table = app.dataframe[0].value
+    assert set(table["EMA 200"]) == {"n/a"}
+    assert not table.isin(["None", "nan"]).any().any()

@@ -24,7 +24,7 @@ from data_utils import (
 from sectors import get_sector_performance, show_top_10_dialog
 from stocks import DEFAULT_STOCKS, SECTOR_ETFS, STOCKS
 from styles import apply_custom_css
-from technical_analysis import build_ta_table
+from technical_analysis import TA_DISPLAY_FORMATS, build_ta_table, format_ta_table
 from time_logic import get_greeting, get_market_status, get_next_change, get_now
 from vix import render_vix_widget
 
@@ -249,18 +249,8 @@ if summary_df.empty:
     st.warning("No technical indicators could be calculated for the selected stocks.")
 else:
     st.dataframe(
-        summary_df.style.format(
-            {
-                "RSI 14": "{:.1f}",
-                "MACD Diff": "{:.3f}",
-                "EMA 20": "{:.2f}",
-                "EMA 50": "{:.2f}",
-                "EMA 200": "{:.2f}",
-                "ATR 14": "{:.2f}",
-                "BB Width": "{:.2f}",
-            },
-            na_rep="n/a",
-        ),
+        format_ta_table(summary_df),
+        column_config={column: st.column_config.TextColumn(column, alignment="right") for column in TA_DISPLAY_FORMATS},
         width="stretch",
     )
     st.caption("n/a = not enough price history for this indicator")
