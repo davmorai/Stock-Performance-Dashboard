@@ -28,6 +28,11 @@ VIX_COLOR_LOW      = "#4CAF50"
 VIX_COLOR_MODERATE = "#FFB300"
 VIX_COLOR_HIGH     = "#FF4B4B"
 
+# Background bands of the gauge (darker versions of the colors above)
+VIX_BAND_LOW      = "#1e5e42"
+VIX_BAND_MODERATE = "#725d1e"
+VIX_BAND_HIGH     = "#551d1d"
+
 # --- Market colors (open/closed status) ---
 COLOR_MARKET_OPEN   = "#4CAF50"
 COLOR_MARKET_CLOSED = "#666666"
@@ -80,3 +85,4 @@ SPLIT_TOLERANCE  = 0.005      # relative close difference (0.5 %) that triggers 
 
 # --- Cache TTL ---
 CACHE_TTL_SECTOR = 60 * 60       # 1 hour  (sector data)
+CACHE_TTL_VIX    = 10 * 60       # 10 minutes (live VIX value)

@@ -17,6 +17,7 @@ from data_utils import (
     load_data,
 )
 from config import (
+    VIX_TICKER,
     DEFAULT_NAME,
     MAX_NAME_LENGTH,
     COLOR_MARKET_OPEN,
@@ -160,7 +161,7 @@ right_cell = cols[1].container(border=True, height="stretch", vertical_alignment
 
 
 # --- Load & clean prices (local price store, updated only when outdated) ---
-price_status = ensure_prices([*tickers, *SECTOR_ETFS.values()])
+price_status = ensure_prices([*tickers, *SECTOR_ETFS.values(), VIX_TICKER])  # VIX: fallback for the gauge
 if price_status.warning:
     st.warning(price_status.warning)
 
