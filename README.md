@@ -33,8 +33,8 @@ A personal stock market dashboard built with Streamlit — featuring portfolio t
 - ETF-based sector heatmap (treemap) using SPDR sector ETFs (XLK, XLV, XLF, ...)
 - Covers the 11 sectors of the S&P 500 (US companies)
 - Selectable time periods: 1 week, 1 month, 6 months, 1 year, 5 years
-- Click any sector to open a popup with the Top 10 companies by market cap
-- Shows daily change (%) and market cap per company
+- Click any sector to open a popup with the largest holdings of its ETF, loaded automatically (stored list as fallback)
+- Shows ETF weight, market cap and daily change (%) per company
 
 ---
 
@@ -58,7 +58,7 @@ A personal stock market dashboard built with Streamlit — featuring portfolio t
 ```
 ├── dashboard.py          # Main app entry point
 ├── config.py             # Constants (thresholds, TTLs, maps)
-├── stocks.py             # Ticker lists, sector ETFs, Top 10 per sector
+├── stocks.py             # Ticker lists, sector ETFs, fallback Top 10 per sector
 ├── data_utils.py         # Data loading, caching, normalization, helpers
 ├── sectors.py            # Sector performance + Top 10 popup dialog
 ├── technical_analysis.py # TA indicators and summary per ticker
@@ -76,6 +76,8 @@ A personal stock market dashboard built with Streamlit — featuring portfolio t
 ├── .github/workflows/
 │   └── tests.yml         # Runs the tests on every push and pull request
 ├── pyproject.toml        # Project metadata, dependencies, pytest config
+├── scripts/
+│   └── benchmark_top10.py # Measures the load time of the Top 10 popup
 └── uv.lock               # Locked dependency versions
 ```
 
@@ -135,7 +137,7 @@ GitHub Actions runs the same tests on every push to `main` and on every pull req
 | Data cleaning & loading | `test_data_utils.py` | Normalization, empty columns, leading gaps, delisted tickers, market cap formatting, period start dates, loading from the store, update only when outdated, one attempt per session, offline warning |
 | Technical analysis | `test_technical_analysis.py` | Indicators plausible, fixed 2-year window, `n/a` for too little history (30 / 60 / 250 rows), tickers without data left out and listed, yfinance column handling |
 | Time logic | `test_time_logic.py` | Greeting boundaries, configured time zone, no time values frozen at import, last completed trading session, market status incl. holidays, early closes, Tokyo lunch break and DST gap weeks, next open/close |
-| Sector performance | `test_sectors.py` | One row per sector, performance over the period (from the store), missing ETF, empty store |
+| Sector performance | `test_sectors.py` | One row per sector, performance over the period (from the store), missing ETF, empty store; Top 10 popup: holdings from the ETF (cached, fallback to stored list), market caps in parallel and cached (no deprecated `fast_info`), one batch download for daily changes |
 | Sector lists | `test_stocks.py` | No ticker in more than one sector, ten tickers per sector |
 | Price store | `test_price_store.py` | New tickers, only missing days fetched, one request per start date, no request when up to date, deduplication, split detection (only affected ticker reloaded), unfinished day not stored, atomic write |
 | Update CLI | `test_update_prices_cli.py` | Given tickers, failed tickers, default ticker list |
@@ -147,7 +149,7 @@ GitHub Actions runs the same tests on every push to `main` and on every pull req
 
 | Date | Tests | Passed | Failed | Coverage |
 |---|---|---|---|---|
-| 2026-12-28 | 144 | 144 | 0 | 92 % |
+| 2026-12-28 | 158 | 158 | 0 | 96 % |
 
 ---
 
@@ -170,6 +172,8 @@ All tuneable constants live in `config.py`:
 | `SPLIT_CHECK_DAYS` | Stored days re-fetched on each update to detect adjustments (default: 5) |
 | `SPLIT_TOLERANCE` | Close difference that triggers a full reload (default: 0.5 %) |
 | `CACHE_TTL_VIX` | How long the live VIX value is reused (default: 10 min) |
+| `CACHE_TTL_HOLDINGS` | How long ETF top holdings and company names are reused (default: 1 day) |
+| `TOP_10_WORKERS` | Parallel requests for market caps in the sector popup (default: 5) |
 | `CACHE_TTL_SECTOR` | Sector data cache duration (default: 1h) |
 | `HORIZON_MAP` | Display name → yfinance period mapping |
 | `DEFAULT_HORIZON` | Period selected on start |

@@ -138,6 +138,8 @@ def normalized_and_clean(data: pd.DataFrame) -> tuple[pd.DataFrame, set]:
 
 # --- Helpers for the sector popup ---
 def format_marketcap(x: float) -> str:
+    if pd.isna(x):
+        return "n/a"
     if x >= 1e12:
         return f"${x/1e12:.2f}T"
     if x >= 1e9:
@@ -146,5 +148,7 @@ def format_marketcap(x: float) -> str:
 
 
 def style_daychange(v: float | str) -> str:
+    if pd.isna(v):
+        return "color: #888;"
     color = "#00C851" if float(v) > 0 else "#ff4444"
     return f"color: {color}; font-weight: bold;"
