@@ -14,7 +14,6 @@ from data_utils import (
     save_name,
     normalized_and_clean,
     load_data,
-    resolve_ta_horizon,
 )
 from config import (
     COLOR_MARKET_OPEN,
@@ -217,25 +216,37 @@ st.divider()
 st.header("Technical Analysis")
 st.markdown(
     "Key technical indicators for the selected stocks. "
-    "Values are based on the daily chart and update automatically."
+    "Values are based on daily prices of the last 2 years, independent of the chart period."
 )
 
-ta_period = resolve_ta_horizon(HORIZON_MAP[horizon])
 summary_df = pd.DataFrame(
-    [get_ta_summary_for_ticker(t, ta_period) for t in tickers]
+    [get_ta_summary_for_ticker(t) for t in tickers]
 ).set_index("Ticker")
+
+
+def fmt(value) -> str:
+    return "n/a" if pd.isna(value) else f"{value}"
+
 
 if summary_df.empty:
     st.warning("No technical indicators could be calculated for the selected stocks.")
 else:
-    st.dataframe(summary_df, width="stretch")
+    st.dataframe(
+        summary_df.style.format(
+            {"RSI 14": "{:.1f}", "MACD Diff": "{:.3f}", "EMA 20": "{:.2f}", "EMA 50": "{:.2f}",
+             "EMA 200": "{:.2f}", "ATR 14": "{:.2f}", "BB Width": "{:.2f}"},
+            na_rep="n/a",
+        ),
+        width="stretch",
+    )
+    st.caption("n/a = not enough price history for this indicator")
 
     first = summary_df.iloc[0]
     metric_cols = st.columns(4)
     metric_cols[0].metric("Ticker",  summary_df.index[0])
-    metric_cols[1].metric("RSI 14",  f"{first['RSI 14']}")
-    metric_cols[2].metric("Trend",   first["Trend"])
-    metric_cols[3].metric("ATR 14",  f"{first['ATR 14']}")
+    metric_cols[1].metric("RSI 14",  fmt(first["RSI 14"]))
+    metric_cols[2].metric("Trend",   fmt(first["Trend"]))
+    metric_cols[3].metric("ATR 14",  fmt(first["ATR 14"]))
 
 
 # --- Sector performance ---

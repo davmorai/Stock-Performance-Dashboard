@@ -5,6 +5,7 @@ market data get it from the CSV files in tests/fixtures/.
 """
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 import streamlit as st
@@ -87,3 +88,25 @@ def yf_download_frame(stock_data, tickers):
 def sector_close() -> pd.DataFrame:
     """Closing prices of the 11 SPDR sector ETFs over 30 trading days."""
     return pd.read_csv(FIXTURES_DIR / "sector_close_30d.csv", parse_dates=["Date"], index_col="Date")
+
+
+@pytest.fixture
+def synthetic_ohlcv():
+    """Factory: reproducible OHLCV data with any number of trading days (e.g. for young stocks)."""
+
+    def _synthetic(rows: int, seed: int = 42) -> pd.DataFrame:
+        rng = np.random.default_rng(seed)
+        close = 100 * np.exp(np.cumsum(rng.normal(0, 0.01, rows)))
+        index = pd.bdate_range(end="2026-12-18", periods=rows, name="Date")
+        return pd.DataFrame(
+            {
+                "Open": close * (1 + rng.normal(0, 0.002, rows)),
+                "High": close * 1.01,
+                "Low": close * 0.99,
+                "Close": close,
+                "Volume": rng.integers(1_000_000, 5_000_000, rows),
+            },
+            index=index,
+        )
+
+    return _synthetic

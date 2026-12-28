@@ -84,3 +84,26 @@ def test_dashboard_status_dots_show_next_open_or_close(fake_yahoo, monkeypatch):
     assert '<span title="Closes Wed 22:00">' in html  # NYSE open
     assert '<span title="Opens Thu 01:00">' in html   # TSE closed (09:00 Tokyo = 01:00 Berlin)
     assert '<span title="Open 24/7">' in html         # Crypto
+
+
+def test_dashboard_ta_values_do_not_change_with_chart_period(fake_yahoo, monkeypatch, yf_download_frame):
+    ta_periods = []
+
+    def recording_download(tickers, *args, period=None, **kwargs):
+        if isinstance(tickers, str):  # technical analysis loads one ticker at a time
+            ta_periods.append(period)
+        return yf_download_frame([tickers] if isinstance(tickers, str) else list(tickers))
+
+    monkeypatch.setattr(yf, "download", recording_download)
+    app = AppTest.from_file(str(DASHBOARD), default_timeout=60)
+
+    app.run()
+    table_default = app.dataframe[0].value.copy()
+
+    app.pills[0].set_value("1 month").run()
+    table_one_month = app.dataframe[0].value
+
+    assert not app.exception
+    assert set(ta_periods) == {"2y"}
+    pd.testing.assert_frame_equal(table_default, table_one_month)
+    assert "n/a = not enough price history for this indicator" in [c.value for c in app.caption]

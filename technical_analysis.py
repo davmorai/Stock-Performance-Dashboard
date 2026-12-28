@@ -3,6 +3,8 @@ import pandas as pd
 import yfinance as yf
 import streamlit as st
 
+from config import TA_MIN_ROWS, TA_PERIOD
+
 
 def _import_ta_class(module_name: str, class_name: str):
     try:
@@ -62,52 +64,62 @@ def compute_ta_indicators(df: pd.DataFrame) -> pd.DataFrame:
     low = _ensure_series(df["Low"])
     volume = _ensure_series(df["Volume"])
 
-    df["rsi_14"] = RSIIndicator(close, window=14, fillna=True).rsi()
-    ema_20 = EMAIndicator(close, window=20, fillna=True)
-    ema_50 = EMAIndicator(close, window=50, fillna=True)
-    ema_200 = EMAIndicator(close, window=200, fillna=True)
+    df["rsi_14"] = RSIIndicator(close, window=14, fillna=False).rsi()
+    ema_20 = EMAIndicator(close, window=20, fillna=False)
+    ema_50 = EMAIndicator(close, window=50, fillna=False)
+    ema_200 = EMAIndicator(close, window=200, fillna=False)
     df["ema_20"] = ema_20.ema_indicator()
     df["ema_50"] = ema_50.ema_indicator()
     df["ema_200"] = ema_200.ema_indicator()
-    df["sma_50"] = SMAIndicator(close, window=50, fillna=True).sma_indicator()
+    df["sma_50"] = SMAIndicator(close, window=50, fillna=False).sma_indicator()
 
-    macd = MACD(close, window_slow=26, window_fast=12, window_sign=9, fillna=True)
+    macd = MACD(close, window_slow=26, window_fast=12, window_sign=9, fillna=False)
     df["macd"] = macd.macd()
     df["macd_signal"] = macd.macd_signal()
     df["macd_diff"] = macd.macd_diff()
 
-    bb = BollingerBands(close, window=20, window_dev=2, fillna=True)
+    bb = BollingerBands(close, window=20, window_dev=2, fillna=False)
     df["bb_h"] = bb.bollinger_hband()
     df["bb_l"] = bb.bollinger_lband()
     df["bb_m"] = bb.bollinger_mavg()
     df["bb_width"] = df["bb_h"] - df["bb_l"]
 
-    df["atr_14"] = AverageTrueRange(high, low, close, window=14, fillna=True).average_true_range()
-    df["obv"] = OnBalanceVolumeIndicator(close, volume, fillna=True).on_balance_volume()
+    df["atr_14"] = AverageTrueRange(high, low, close, window=14, fillna=False).average_true_range()
+    df["obv"] = OnBalanceVolumeIndicator(close, volume, fillna=False).on_balance_volume()
 
     return df
 
 
-def get_ta_summary_for_ticker(ticker: str, period: str) -> pd.Series:
-    """Summary of the latest indicator values for one ticker."""
+def _value_if_enough_rows(name: str, value: float, rows: int, decimals: int) -> float | None:
+    """Rounded value, or None if the ticker has less history than the indicator needs."""
+    if rows < TA_MIN_ROWS[name] or pd.isna(value):
+        return None
+    return round(float(value), decimals)
+
+
+def get_ta_summary_for_ticker(ticker: str, period: str = TA_PERIOD) -> pd.Series:
+    """Latest indicator values for one ticker; None where the price history is too short."""
     df = load_ohlcv_data(ticker, period)
     if df.empty:
         return pd.Series({"Ticker": ticker})
 
-    ta = compute_ta_indicators(df)
-    latest = ta.iloc[-1]
-    trend = "Bullish" if latest["ema_20"] > latest["ema_50"] else "Bearish"
+    rows = len(df)
+    latest = compute_ta_indicators(df).iloc[-1]
+
+    trend = None
+    if rows >= TA_MIN_ROWS["Trend"]:
+        trend = "Bullish" if latest["ema_20"] > latest["ema_50"] else "Bearish"
 
     return pd.Series(
         {
             "Ticker": ticker,
-            "RSI 14": round(float(latest["rsi_14"]), 1),
-            "MACD Diff": round(float(latest["macd_diff"]), 3),
-            "EMA 20": round(float(latest["ema_20"]), 2),
-            "EMA 50": round(float(latest["ema_50"]), 2),
-            "EMA 200": round(float(latest["ema_200"]), 2),
-            "ATR 14": round(float(latest["atr_14"]), 2),
-            "BB Width": round(float(latest["bb_width"]), 2),
+            "RSI 14": _value_if_enough_rows("RSI 14", latest["rsi_14"], rows, 1),
+            "MACD Diff": _value_if_enough_rows("MACD Diff", latest["macd_diff"], rows, 3),
+            "EMA 20": _value_if_enough_rows("EMA 20", latest["ema_20"], rows, 2),
+            "EMA 50": _value_if_enough_rows("EMA 50", latest["ema_50"], rows, 2),
+            "EMA 200": _value_if_enough_rows("EMA 200", latest["ema_200"], rows, 2),
+            "ATR 14": _value_if_enough_rows("ATR 14", latest["atr_14"], rows, 2),
+            "BB Width": _value_if_enough_rows("BB Width", latest["bb_width"], rows, 2),
             "Trend": trend,
         }
     )
