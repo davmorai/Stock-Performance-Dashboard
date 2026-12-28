@@ -79,7 +79,7 @@ TA_MIN_ROWS = {
 
 # --- Local price store ---
 PRICE_STORE_PATH = "data/prices.parquet"
-# Daily snapshot published by the GitHub Actions workflow (.github/workflows/update-data.yml)
+# Price snapshot published by the GitHub Actions workflow (.github/workflows/update-data.yml)
 DATA_BRANCH_URL = "https://raw.githubusercontent.com/davmorai/Stock-Performance-Dashboard/data/prices.parquet"
 SPLIT_CHECK_DAYS = 5  # stored days re-fetched on each update to detect splits/dividends
 SPLIT_TOLERANCE = 0.005  # relative close difference (0.5 %) that triggers a full reload
