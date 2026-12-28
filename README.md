@@ -78,6 +78,20 @@ On every start the app checks which tickers are older than the last completed tr
 
 **Prerequisites:** [uv](https://docs.astral.sh/uv/) (installs Python 3.11+ if needed) and [Git](https://git-scm.com/).
 
+Install uv with the official installer, which also adds it to your `PATH`:
+
+```powershell
+# Windows (PowerShell)
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+```bash
+# macOS / Linux
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+Then clone and start the app:
+
 ```bash
 git clone https://github.com/davmorai/Stock-Performance-Dashboard.git
 cd Stock-Performance-Dashboard
@@ -87,6 +101,8 @@ uv run streamlit run dashboard.py
 
 The app opens at <http://localhost:8501>. The first start downloads the price history once (or the snapshot from the `data` branch, if published); later starts only fetch missing days.
 
+> [!TIP]
+> If your terminal says `uv` is not recognized (common after `pip install uv`), open a new terminal first. If that doesn't help, prefix the commands with `python -m`, e.g. `python -m uv sync` and `python -m uv run streamlit run dashboard.py`.
 ## Usage
 
 | Task | Command |
