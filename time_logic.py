@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from functools import cache
 from zoneinfo import ZoneInfo
 
@@ -73,3 +73,10 @@ def get_market_status(now: datetime) -> dict[str, bool]:
     status = {exchange: is_market_open(exchange, now) for exchange in EXCHANGES}
     status["Crypto"] = True  # Crypto trades 24/7
     return status
+
+
+def last_completed_session(now: datetime, exchange: str = "NYSE") -> date:
+    """Date of the last trading day whose session had already closed at `now`."""
+    calendar = _get_calendar(EXCHANGES[exchange])
+    last_close = calendar.previous_close(_to_minute(now))
+    return calendar.minute_to_session(last_close, direction="previous").date()
