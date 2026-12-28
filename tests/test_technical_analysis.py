@@ -2,6 +2,7 @@ import pandas as pd
 import pytest
 
 import technical_analysis
+from config import TA_PERIOD
 from technical_analysis import compute_ta_indicators, get_ta_summary_for_ticker, load_ohlcv_data
 
 INDICATOR_COLUMNS = [
@@ -20,13 +21,21 @@ def test_compute_ta_indicators_adds_all_indicator_columns(ohlcv):
     assert len(result) == len(ohlcv("NVDA"))
 
 
-def test_compute_ta_indicators_values_are_complete_and_plausible(ohlcv):
-    result = compute_ta_indicators(ohlcv("META"))
+def test_compute_ta_indicators_values_are_plausible(synthetic_ohlcv):
+    result = compute_ta_indicators(synthetic_ohlcv(250))
+    latest = result.iloc[-1]
 
-    assert result[INDICATOR_COLUMNS].notna().all().all()
-    assert result["rsi_14"].between(0, 100).all()
-    assert (result["bb_h"] >= result["bb_l"]).all()
-    assert (result["atr_14"] >= 0).all()
+    assert latest[INDICATOR_COLUMNS].notna().all()
+    assert 0 <= latest["rsi_14"] <= 100
+    assert latest["bb_h"] >= latest["bb_l"]
+    assert latest["atr_14"] >= 0
+
+
+def test_compute_ta_indicators_does_not_invent_values_without_history(synthetic_ohlcv):
+    result = compute_ta_indicators(synthetic_ohlcv(100))
+
+    # fillna=False: EMA 200 needs 200 rows, so it stays empty instead of showing a wrong value
+    assert result["ema_200"].isna().all()
 
 
 def test_compute_ta_indicators_does_not_modify_input(ohlcv):
@@ -44,22 +53,55 @@ def test_compute_ta_indicators_empty_input_returns_empty():
 
 # --- get_ta_summary_for_ticker ---------------------------------------------
 
-def test_get_ta_summary_for_ticker_returns_all_fields(monkeypatch, ohlcv):
-    monkeypatch.setattr(technical_analysis, "load_ohlcv_data", lambda ticker, period: ohlcv("MSFT"))
+ALL_FIELDS = ["RSI 14", "MACD Diff", "EMA 20", "EMA 50", "EMA 200", "ATR 14", "BB Width", "Trend"]
 
-    summary = get_ta_summary_for_ticker("MSFT", "1y")
 
-    assert summary["Ticker"] == "MSFT"
-    assert list(summary.index) == [
-        "Ticker", "RSI 14", "MACD Diff", "EMA 20", "EMA 50", "EMA 200", "ATR 14", "BB Width", "Trend",
-    ]
+def _summary_for_rows(monkeypatch, synthetic_ohlcv, rows: int) -> pd.Series:
+    monkeypatch.setattr(technical_analysis, "load_ohlcv_data", lambda ticker, period: synthetic_ohlcv(rows))
+    return get_ta_summary_for_ticker("TEST")
+
+
+@pytest.mark.parametrize(
+    ("rows", "missing"),
+    [
+        pytest.param(30, {"MACD Diff", "EMA 50", "EMA 200", "Trend"}, id="30_rows"),
+        pytest.param(60, {"EMA 200"}, id="60_rows_young_stock"),
+        pytest.param(250, set(), id="250_rows"),
+    ],
+)
+def test_get_ta_summary_for_ticker_shows_only_indicators_with_enough_history(
+    monkeypatch, synthetic_ohlcv, rows, missing
+):
+    summary = _summary_for_rows(monkeypatch, synthetic_ohlcv, rows)
+
+    assert {f for f in ALL_FIELDS if summary[f] is None} == missing
+
+
+def test_get_ta_summary_for_ticker_full_history_has_trend(monkeypatch, synthetic_ohlcv):
+    summary = _summary_for_rows(monkeypatch, synthetic_ohlcv, 250)
+
+    assert summary["Ticker"] == "TEST"
     assert summary["Trend"] in {"Bullish", "Bearish"}
+
+
+def test_get_ta_summary_for_ticker_loads_fixed_period_by_default(monkeypatch, synthetic_ohlcv):
+    requested = []
+
+    def fake_load(ticker, period):
+        requested.append(period)
+        return synthetic_ohlcv(250)
+
+    monkeypatch.setattr(technical_analysis, "load_ohlcv_data", fake_load)
+
+    get_ta_summary_for_ticker("TEST")
+
+    assert requested == [TA_PERIOD] == ["2y"]
 
 
 def test_get_ta_summary_for_ticker_without_data_returns_only_ticker(monkeypatch):
     monkeypatch.setattr(technical_analysis, "load_ohlcv_data", lambda ticker, period: pd.DataFrame())
 
-    summary = get_ta_summary_for_ticker("XYZ", "1y")
+    summary = get_ta_summary_for_ticker("XYZ")
 
     assert summary.to_dict() == {"Ticker": "XYZ"}
 

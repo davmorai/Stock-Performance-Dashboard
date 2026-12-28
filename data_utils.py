@@ -41,15 +41,6 @@ def load_data(tickers: tuple, period: str) -> pd.DataFrame:
     return data["Close"]  # type: ignore
 
 
-# --- Period logic ---
-def resolve_ta_horizon(period: str) -> str:
-    """
-    Technical analysis needs enough data points (EMA 200 etc.).
-    Raise the 5-day view to 1 month.
-    """
-    return "1mo" if period == "5d" else period
-
-
 # --- Data handling and cleaning ---
 def normalized_and_clean(data: pd.DataFrame) -> tuple[pd.DataFrame, set]:
     """

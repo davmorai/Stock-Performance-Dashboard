@@ -57,6 +57,22 @@ SECTOR_PERIOD_MAP = {
 }
 DEFAULT_SECTOR_PERIOD = "1 month"
 
+# --- Technical analysis ---
+# Always loaded independently of the chart period, so indicators have enough history.
+TA_PERIOD = "2y"
+
+# Minimum number of daily rows before an indicator is shown (otherwise "n/a")
+TA_MIN_ROWS = {
+    "RSI 14":    15,
+    "ATR 14":    15,
+    "EMA 20":    20,
+    "BB Width":  20,
+    "MACD Diff": 34,
+    "EMA 50":    50,
+    "EMA 200":   200,
+    "Trend":     50,   # compares EMA 20 with EMA 50
+}
+
 # --- Cache TTL ---
 CACHE_TTL_PRICES = 6 * 60 * 60   # 6 hours (price data)
 CACHE_TTL_SECTOR = 60 * 60       # 1 hour  (sector data)
