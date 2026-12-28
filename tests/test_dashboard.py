@@ -165,7 +165,7 @@ def test_dashboard_shows_data_age(counted_yahoo, stock_data):
 
     app.run()
 
-    expected = f"Data as of {stock_data.index.max():%Y-%m-%d}"
+    expected = f"Daily closing prices as of {stock_data.index.max():%Y-%m-%d}"
     assert any(c.value.startswith(expected) for c in app.caption)
 
 
@@ -183,5 +183,5 @@ def test_dashboard_works_offline_with_existing_store(counted_yahoo, monkeypatch,
     assert not app.exception
     assert not app.error
     assert any("Showing stored data" in w.value for w in app.warning)
-    assert any(c.value.startswith(f"Data as of {stock_data.index.max():%Y-%m-%d}") for c in app.caption)
+    assert any(c.value.startswith(f"Daily closing prices as of {stock_data.index.max():%Y-%m-%d}") for c in app.caption)
     assert [m.label for m in app.metric][:2] == ["Best stock", "Worst stock"]

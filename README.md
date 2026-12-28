@@ -14,6 +14,7 @@ A personal stock market dashboard built with Streamlit — featuring portfolio t
 - Best/worst performer metrics at a glance
 - Persistent ticker selection via URL query params
 - Prices come from a local store that only fetches missing days: fast restarts, works offline, shows the data age
+- Daily closing prices up to the last completed trading day (no intraday prices)
 
 **Market Overview**
 - Personalized greeting with editable name, stored in your browser (each browser keeps its own name)
@@ -93,6 +94,8 @@ uv sync
 uv run streamlit run dashboard.py
 ```
 
+The first start takes longer: it downloads the full price history of the selected stocks and the sector ETFs once. After that, only missing days are fetched.
+
 ---
 
 ## Data Pipeline
@@ -102,7 +105,8 @@ Daily prices are kept in a local file, `data/prices.parquet` (not committed). Pr
 - **New tickers:** full history once
 - **Known tickers:** only the missing days, plus the last 5 stored days to detect splits and dividend adjustments
 - **Split or dividend detected** (stored closes differ by more than 0.5 %): that ticker is reloaded completely
-- Unfinished trading days are not stored; the file is written atomically (temp file + rename)
+- Unfinished trading days are not stored, so the app shows **daily closing prices up to the last completed trading day**, no intraday prices
+- The file is written atomically (temp file + rename)
 
 Update manually or from a scheduled job:
 
@@ -136,7 +140,7 @@ GitHub Actions runs the same tests on every push to `main` and on every pull req
 | Price store | `test_price_store.py` | New tickers, only missing days fetched, one request per start date, no request when up to date, deduplication, split detection (only affected ticker reloaded), unfinished day not stored, atomic write |
 | Update CLI | `test_update_prices_cli.py` | Given tickers, failed tickers, default ticker list |
 | User name | `test_user_name.py` | Name from the browser, default name, placeholder while loading, HTML escaping, saving, 30-character limit |
-| Dashboard | `test_dashboard.py` | Smoke test: the whole app renders without errors (mocked data); greeting and date update on rerun; exchange tooltips; TA table unchanged when the chart period changes; warning for tickers without data; ticker selection for details; second start without Yahoo request; works offline with stored data; data age |
+| Dashboard | `test_dashboard.py` | Smoke test: the whole app renders without errors (mocked data); greeting and date update on rerun; exchange tooltips; TA table unchanged when the chart period changes; warning for tickers without data; ticker selection for details; second start without Yahoo request; works offline with stored data; data age ("Daily closing prices as of …") |
 
 ### Latest run
 

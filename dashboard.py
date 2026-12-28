@@ -218,7 +218,7 @@ with right_cell:
     )
     st.plotly_chart(fig, width="stretch", config={"displayModeBar": True})
     if price_status.as_of:
-        st.caption(f"Data as of {price_status.as_of:%Y-%m-%d}")
+        st.caption(f"Daily closing prices as of {price_status.as_of:%Y-%m-%d}")
 
 
 # --- Technical analysis ---
