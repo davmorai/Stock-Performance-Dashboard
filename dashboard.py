@@ -1,3 +1,5 @@
+import html
+
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -8,14 +10,14 @@ from sectors import show_top_10_dialog, get_sector_performance
 from technical_analysis import build_ta_table
 from vix import render_vix_widget
 from styles import apply_custom_css
+from browser_storage import browser_name
 from data_utils import (
-    DEFAULT_NAME,
-    load_name,
-    save_name,
     normalized_and_clean,
     load_data,
 )
 from config import (
+    DEFAULT_NAME,
+    MAX_NAME_LENGTH,
     COLOR_MARKET_OPEN,
     COLOR_MARKET_CLOSED,
     HORIZON_MAP,
@@ -36,10 +38,14 @@ apply_custom_css()
 # Session state, so values survive Streamlit reruns
 if "last_clicked_sector" not in st.session_state:
     st.session_state.last_clicked_sector = None
-if "name" not in st.session_state:
-    st.session_state.name = load_name()
 if "edit_mode" not in st.session_state:
     st.session_state.edit_mode = False
+
+# Name: kept per browser in localStorage. The browser answers after the first run,
+# so st.session_state.name stays unset until then (a placeholder is shown meanwhile).
+stored_name = browser_name(save=st.session_state.pop("name_to_save", None))
+if "name" not in st.session_state and stored_name is not None:
+    st.session_state.name = stored_name or DEFAULT_NAME
 
 
 # Evaluated on every rerun, so date, greeting and market status stay current
@@ -55,28 +61,34 @@ with header_left:
         f'<p class="date-text">{now.strftime("%A, %B %d, %Y")}</p>',
         unsafe_allow_html=True,
     )
-    # Greeting
-    st.markdown(
-        f"""
-        <div class="greeting-container">
-            <span class="greeting-text">{greeting},</span>
-            <span class="name-text">{st.session_state.name}</span>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    if not st.session_state.edit_mode:
-        if st.button("✎", key="edit_name", help="Edit name"):
-            st.session_state.edit_mode = True
-            st.rerun()
+    # Greeting, name and edit button in one row (no line break)
+    name = st.session_state.get("name")
+    name_html = html.escape(name) if name else "&nbsp;"  # placeholder until the browser answered
+    with st.container(horizontal=True, wrap=False, vertical_alignment="center", gap="small", key="greeting_row"):
+        st.markdown(
+            f'<div class="greeting-container">'
+            f'<span class="greeting-text">{greeting},</span>'
+            f'<span class="name-text" title="{name_html}">{name_html}</span>'
+            f'</div>',
+            unsafe_allow_html=True,
+            width="content",
+        )
+        if not st.session_state.edit_mode and name:
+            if st.button("✎", key="edit_name", help="Edit name", type="tertiary"):
+                st.session_state.edit_mode = True
+                st.rerun()
 
     if st.session_state.edit_mode:
-        new_name = st.text_input("Name", value=st.session_state.name, label_visibility="collapsed")
-        if st.button("✔ Save", key="save_name"):
-            st.session_state.name = new_name if new_name.strip() else DEFAULT_NAME
-            save_name(st.session_state.name)
-            st.session_state.edit_mode = False
-            st.rerun()
+        with st.container(horizontal=True, wrap=False, vertical_alignment="bottom", gap="small"):
+            new_name = st.text_input(
+                "Name", value="" if name == DEFAULT_NAME else name, placeholder="Your name",
+                max_chars=MAX_NAME_LENGTH, label_visibility="collapsed", width=320,
+            )
+            if st.button("✔ Save", key="save_name"):
+                st.session_state.name_to_save = new_name.strip()
+                st.session_state.name = new_name.strip() or DEFAULT_NAME
+                st.session_state.edit_mode = False
+                st.rerun()
 
     # Subtitle
     st.markdown(

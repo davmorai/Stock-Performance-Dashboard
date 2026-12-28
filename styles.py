@@ -1,9 +1,9 @@
 import streamlit as st
- 
+
 def apply_custom_css():
     st.markdown("""
     <style>
- 
+
     .date-text {
         color: #666;
         font-size: 1.2rem;
@@ -17,6 +17,7 @@ def apply_custom_css():
         align-items: baseline;
         gap: 10px;
         margin-bottom: 0;
+        white-space: nowrap;
     }
     .greeting-text {
         color: white;
@@ -29,33 +30,31 @@ def apply_custom_css():
         font-size: 2.4rem;
         font-weight: 700;
         margin: 0;
+        display: inline-block;
+        max-width: min(12em, 35vw);   /* long names end with "…" instead of wrapping */
+        overflow: hidden;
+        text-overflow: ellipsis;
+        vertical-align: bottom;
     }
- 
-    .greeting-container + div[data-testid="stButton"] {
-        margin-top: -3.2rem;
-        margin-left: 420px;
-        width: fit-content;
-    }
- 
-    .greeting-container + div[data-testid="stButton"] button {
-        background: transparent;
-        border: none;
+
+    /* Edit button directly after the name */
+    .st-key-edit_name button {
         color: #666;
         font-size: 1.2rem;
-        padding: 0 0.3rem;
-        cursor: pointer;
-        line-height: 1;
     }
-    .greeting-container + div[data-testid="stButton"] button:hover {
+    .st-key-edit_name button:hover {
         color: #4CAF50;
-        background: transparent;
-        border: none;
     }
- 
+
+    /* Invisible helper that reads/writes the name in the browser */
+    .st-key-browser_name {
+        display: none;
+    }
+
     div[data-testid="stTextInput"] label {
         display: none;
     }
- 
+
     </style>
     """, unsafe_allow_html=True)
  

@@ -15,7 +15,7 @@ A personal stock market dashboard built with Streamlit — featuring portfolio t
 - Persistent ticker selection via URL query params
 
 **Market Overview**
-- Personalized greeting with editable name (persisted to CSV)
+- Personalized greeting with editable name, stored in your browser (each browser keeps its own name)
 - Live exchange status indicators: NYSE, NASDAQ, LSE, TSE, DAX, SIX, Crypto
 - Exchange calendars respect each exchange's time zone, holidays, early closes and lunch breaks; hover a dot to see the next open or close
 - VIX fear index gauge with color-coded risk levels (Low / Moderate / High)
@@ -62,8 +62,7 @@ A personal stock market dashboard built with Streamlit — featuring portfolio t
 ├── vix.py                # VIX gauge widget
 ├── time_logic.py         # Greeting logic and market open/close checks
 ├── styles.py             # Custom CSS injection
-├── data/
-│   └── name.csv          # Persisted user name
+├── browser_storage.py    # Keeps the user name in the browser (localStorage)
 ├── tests/
 │   ├── conftest.py       # Shared fixtures; blocks Yahoo Finance in tests
 │   ├── fixtures/         # Sample market data (CSV)
@@ -111,13 +110,14 @@ GitHub Actions runs the same tests on every push to `main` and on every pull req
 | Time logic | `test_time_logic.py` | Greeting boundaries, configured time zone, no time values frozen at import, market status incl. holidays, early closes, Tokyo lunch break and DST gap weeks, next open/close |
 | Sector performance | `test_sectors.py` | One row per sector, performance calculation, missing ETF |
 | Sector lists | `test_stocks.py` | No ticker in more than one sector, ten tickers per sector |
+| User name | `test_user_name.py` | Name from the browser, default name, placeholder while loading, HTML escaping, saving, 30-character limit |
 | Dashboard | `test_dashboard.py` | Smoke test: the whole app renders without errors (mocked data); greeting and date update on rerun; exchange tooltips; TA table unchanged when the chart period changes; warning for tickers without data; ticker selection for details |
 
 ### Latest run
 
 | Date | Tests | Passed | Failed | Coverage |
 |---|---|---|---|---|
-| 2026-12-28 | 86 | 86 | 0 | 83 % |
+| 2026-12-28 | 94 | 94 | 0 | 86 % |
 
 ---
 
@@ -127,6 +127,8 @@ All tuneable constants live in `config.py`:
 
 | Constant | Description |
 |---|---|
+| `DEFAULT_NAME` | Name shown until the user saves one (default: "Visitor") |
+| `MAX_NAME_LENGTH` | Maximum length of the user name (default: 30) |
 | `LOCAL_TIMEZONE` | Time zone for date, greeting and market status |
 | `EXCHANGES` | Display name → `exchange_calendars` code per exchange |
 | `TA_PERIOD` | Price history loaded for technical analysis (default: 2 years) |
