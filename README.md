@@ -68,13 +68,15 @@ A personal stock market dashboard built with Streamlit — featuring portfolio t
 ├── browser_storage.py    # Keeps the user name in the browser (localStorage)
 ├── pipeline/
 │   ├── price_store.py    # Local price store (Parquet) with incremental updates
-│   └── update_prices.py  # CLI: uv run python -m pipeline.update_prices
+│   ├── update_prices.py  # CLI: uv run python -m pipeline.update_prices
+│   └── download_store.py # Downloads the daily snapshot from the data branch
 ├── tests/
 │   ├── conftest.py       # Shared fixtures; blocks Yahoo Finance in tests
 │   ├── fixtures/         # Sample market data (CSV)
 │   └── test_*.py         # Test modules
 ├── .github/workflows/
-│   └── tests.yml         # Runs the tests on every push and pull request
+│   ├── tests.yml         # Runs the tests on every push and pull request
+│   └── update-data.yml   # Daily price update, published to the data branch
 ├── pyproject.toml        # Project metadata, dependencies, pytest config
 ├── scripts/
 │   └── benchmark_top10.py # Measures the load time of the Top 10 popup
@@ -115,7 +117,18 @@ Update manually or from a scheduled job:
 ```bash
 uv run python -m pipeline.update_prices                    # stored tickers + defaults (stocks, sector ETFs, VIX)
 uv run python -m pipeline.update_prices --tickers AAPL MSFT
+uv run python -m pipeline.update_prices --all              # every ticker the app can show
 ```
+
+### Daily update with GitHub Actions
+
+The workflow `.github/workflows/update-data.yml` runs every weekday at 22:30 UTC (after US market close) and can be started manually under **Actions → Update price data → Run workflow**. It loads yesterday's snapshot, updates all tickers and publishes `prices.parquet` as a single commit on the `data` branch (force-pushed, so the branch never grows).
+
+- **First app start:** without a local store, the app downloads this snapshot (one file, a few seconds) instead of the full history from Yahoo, then fetches only the missing days. Manually: `uv run python -m pipeline.download_store`
+- **Failures:** the run fails only if nothing could be updated (e.g. Yahoo unreachable); single tickers without data show up as warnings in the run summary
+- **Costs:** GitHub Actions is free for public repositories on standard GitHub-hosted runners
+- **Re-enabling:** in public repositories, GitHub disables scheduled workflows after 60 days without repository activity (with an e-mail beforehand). Re-enable it under **Actions → Update price data → Enable workflow**
+- **Locally always current:** the app updates on every start anyway. To have fresh data before opening it, schedule `uv run python -m pipeline.update_prices` with Windows Task Scheduler or cron
 
 ---
 
@@ -140,7 +153,9 @@ GitHub Actions runs the same tests on every push to `main` and on every pull req
 | Sector performance | `test_sectors.py` | One row per sector, performance over the period (from the store), missing ETF, empty store; Top 10 popup: holdings from the ETF (cached, fallback to stored list), market caps in parallel and cached (no deprecated `fast_info`), one batch download for daily changes |
 | Sector lists | `test_stocks.py` | No ticker in more than one sector, ten tickers per sector |
 | Price store | `test_price_store.py` | New tickers, only missing days fetched, one request per start date, no request when up to date, deduplication, split detection (only affected ticker reloaded), unfinished day not stored, atomic write |
-| Update CLI | `test_update_prices_cli.py` | Given tickers, failed tickers, default ticker list |
+| Update CLI | `test_update_prices_cli.py` | Given tickers, `--all`, exit codes (partial failure ok), GitHub warning annotations |
+| Snapshot download | `test_download_store.py` | Snapshot replaces empty/older store, newer local store kept, network error keeps store, first app start seeds once per session |
+| Workflows | `test_workflows.py` | Schedule and manual trigger, write permission, update and publish steps, same action versions as the test workflow |
 | VIX | `test_vix.py` | Value cached within the TTL (also failures), status boundaries, gauge bands follow `config.py`, fallback to last stored close |
 | User name | `test_user_name.py` | Name from the browser, default name, placeholder while loading, HTML escaping, saving, 30-character limit |
 | Dashboard | `test_dashboard.py` | Smoke test: the whole app renders without errors (mocked data); greeting and date update on rerun; exchange tooltips; TA table unchanged when the chart period changes; warning for tickers without data; ticker selection for details; second start without Yahoo request; works offline with stored data; data age ("Daily closing prices as of …"); one VIX request across several interactions |
@@ -149,7 +164,7 @@ GitHub Actions runs the same tests on every push to `main` and on every pull req
 
 | Date | Tests | Passed | Failed | Coverage |
 |---|---|---|---|---|
-| 2026-12-28 | 158 | 158 | 0 | 96 % |
+| 2026-12-28 | 175 | 175 | 0 | 95 % |
 
 ---
 
@@ -168,6 +183,7 @@ All tuneable constants live in `config.py`:
 | `VIX_LOW_THRESHOLD` | VIX below this → green (low fear); also the end of the green gauge band |
 | `VIX_MODERATE_THRESHOLD` | VIX below this → yellow (moderate); also the end of the yellow gauge band |
 | `VIX_BAND_LOW` / `_MODERATE` / `_HIGH` | Background colors of the gauge bands |
+| `DATA_BRANCH_URL` | Daily snapshot published by GitHub Actions (downloaded on first start) |
 | `PRICE_STORE_PATH` | Location of the local price store (default: `data/prices.parquet`) |
 | `SPLIT_CHECK_DAYS` | Stored days re-fetched on each update to detect adjustments (default: 5) |
 | `SPLIT_TOLERANCE` | Close difference that triggers a full reload (default: 0.5 %) |

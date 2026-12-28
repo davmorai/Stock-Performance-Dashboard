@@ -28,6 +28,17 @@ def block_yahoo_finance(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def block_snapshot_download(monkeypatch):
+    """No test may download the real snapshot from GitHub."""
+    import urllib.request
+
+    def _no_download(*args, **kwargs):
+        raise ConnectionError("Tests must not download from GitHub. Mock urlopen.")
+
+    monkeypatch.setattr(urllib.request, "urlopen", _no_download)
+
+
+@pytest.fixture(autouse=True)
 def clear_streamlit_cache():
     """st.cache_data would otherwise return results from earlier tests."""
     st.cache_data.clear()

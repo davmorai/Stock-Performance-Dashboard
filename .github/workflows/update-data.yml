@@ -1,0 +1,54 @@
+name: Update price data
+
+# Daily after US market close (22:30 UTC, Mon–Fri) and manually from the Actions tab.
+# Publishes data/prices.parquet as a single commit on the `data` branch.
+on:
+  schedule:
+    - cron: "30 22 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Download yesterday's snapshot
+        # Fails on the very first run (no data branch yet): then the full history is loaded.
+        run: uv run python -m pipeline.download_store || echo "No snapshot yet, starting from scratch"
+
+      - name: Update prices
+        run: uv run python -m pipeline.update_prices --all
+
+      - name: Publish to data branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir publish
+          cp data/prices.parquet publish/
+          cd publish
+          git init --quiet --initial-branch=data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add prices.parquet
+          git commit --quiet -m "data: prices as of $(date -u +%Y-%m-%d)"
+          # Force push a single commit: the branch never grows
+          git push --force --quiet "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
+
+      - name: Summary
+        run: |
+          echo "### Price data updated" >> "$GITHUB_STEP_SUMMARY"
+          uv run python -c "import pandas as pd; s = pd.read_parquet('data/prices.parquet'); print(f'{s.ticker.nunique()} tickers, {len(s):,} rows, last day {s.date.max():%Y-%m-%d}')" >> "$GITHUB_STEP_SUMMARY"
