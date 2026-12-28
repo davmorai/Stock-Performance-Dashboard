@@ -185,3 +185,25 @@ def test_dashboard_works_offline_with_existing_store(counted_yahoo, monkeypatch,
     assert any("Showing stored data" in w.value for w in app.warning)
     assert any(c.value.startswith(f"Daily closing prices as of {stock_data.index.max():%Y-%m-%d}") for c in app.caption)
     assert [m.label for m in app.metric][:2] == ["Best stock", "Worst stock"]
+
+
+def test_dashboard_requests_vix_once_across_interactions(fake_yahoo, monkeypatch):
+    requests = []
+
+    class CountingTicker:
+        def __init__(self, symbol):
+            self.info = {"shortName": symbol, "marketCap": 1e12}
+
+        def history(self, period):
+            requests.append(period)
+            return pd.DataFrame({"Close": [17.3]})
+
+    monkeypatch.setattr(yf, "Ticker", CountingTicker)
+    app = AppTest.from_file(str(DASHBOARD), default_timeout=60)
+
+    app.run()
+    app.pills[0].set_value("1 month").run()
+    app.selectbox(key="ta_detail_ticker").set_value("NVDA").run()
+
+    assert not app.exception
+    assert len(requests) == 1

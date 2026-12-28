@@ -20,7 +20,7 @@ A personal stock market dashboard built with Streamlit — featuring portfolio t
 - Personalized greeting with editable name, stored in your browser (each browser keeps its own name)
 - Live exchange status indicators: NYSE, NASDAQ, LSE, TSE, DAX, SIX, Crypto
 - Exchange calendars respect each exchange's time zone, holidays, early closes and lunch breaks; hover a dot to see the next open or close
-- VIX fear index gauge with color-coded risk levels (Low / Moderate / High)
+- VIX fear index gauge with color-coded risk levels (Low / Moderate / High); live value refreshed at most every 10 minutes, last stored close when Yahoo is unreachable
 
 **Technical Analysis**
 - Per-ticker summary: RSI 14, MACD Diff, EMA 20/50/200, ATR 14, BB Width, Trend
@@ -139,14 +139,15 @@ GitHub Actions runs the same tests on every push to `main` and on every pull req
 | Sector lists | `test_stocks.py` | No ticker in more than one sector, ten tickers per sector |
 | Price store | `test_price_store.py` | New tickers, only missing days fetched, one request per start date, no request when up to date, deduplication, split detection (only affected ticker reloaded), unfinished day not stored, atomic write |
 | Update CLI | `test_update_prices_cli.py` | Given tickers, failed tickers, default ticker list |
+| VIX | `test_vix.py` | Value cached within the TTL (also failures), status boundaries, gauge bands follow `config.py`, fallback to last stored close |
 | User name | `test_user_name.py` | Name from the browser, default name, placeholder while loading, HTML escaping, saving, 30-character limit |
-| Dashboard | `test_dashboard.py` | Smoke test: the whole app renders without errors (mocked data); greeting and date update on rerun; exchange tooltips; TA table unchanged when the chart period changes; warning for tickers without data; ticker selection for details; second start without Yahoo request; works offline with stored data; data age ("Daily closing prices as of …") |
+| Dashboard | `test_dashboard.py` | Smoke test: the whole app renders without errors (mocked data); greeting and date update on rerun; exchange tooltips; TA table unchanged when the chart period changes; warning for tickers without data; ticker selection for details; second start without Yahoo request; works offline with stored data; data age ("Daily closing prices as of …"); one VIX request across several interactions |
 
 ### Latest run
 
 | Date | Tests | Passed | Failed | Coverage |
 |---|---|---|---|---|
-| 2026-12-28 | 129 | 129 | 0 | 91 % |
+| 2026-12-28 | 144 | 144 | 0 | 92 % |
 
 ---
 
@@ -162,11 +163,13 @@ All tuneable constants live in `config.py`:
 | `EXCHANGES` | Display name → `exchange_calendars` code per exchange |
 | `TA_PERIOD` | Price history loaded for technical analysis (default: 2 years) |
 | `TA_MIN_ROWS` | Minimum trading days per indicator before a value is shown |
-| `VIX_LOW_THRESHOLD` | VIX below this → green (low fear) |
-| `VIX_MODERATE_THRESHOLD` | VIX below this → yellow (moderate) |
+| `VIX_LOW_THRESHOLD` | VIX below this → green (low fear); also the end of the green gauge band |
+| `VIX_MODERATE_THRESHOLD` | VIX below this → yellow (moderate); also the end of the yellow gauge band |
+| `VIX_BAND_LOW` / `_MODERATE` / `_HIGH` | Background colors of the gauge bands |
 | `PRICE_STORE_PATH` | Location of the local price store (default: `data/prices.parquet`) |
 | `SPLIT_CHECK_DAYS` | Stored days re-fetched on each update to detect adjustments (default: 5) |
 | `SPLIT_TOLERANCE` | Close difference that triggers a full reload (default: 0.5 %) |
+| `CACHE_TTL_VIX` | How long the live VIX value is reused (default: 10 min) |
 | `CACHE_TTL_SECTOR` | Sector data cache duration (default: 1h) |
 | `HORIZON_MAP` | Display name → yfinance period mapping |
 | `DEFAULT_HORIZON` | Period selected on start |

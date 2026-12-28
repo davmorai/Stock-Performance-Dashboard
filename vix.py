@@ -1,36 +1,68 @@
+from datetime import date
+
+import plotly.graph_objects as go
 import streamlit as st
 import yfinance as yf
-import plotly.graph_objects as go
 
 from config import (
-    VIX_TICKER,
-    VIX_MAX_RANGE,
-    VIX_LOW_THRESHOLD,
-    VIX_MODERATE_THRESHOLD,
+    CACHE_TTL_VIX,
+    VIX_BAND_HIGH,
+    VIX_BAND_LOW,
+    VIX_BAND_MODERATE,
+    VIX_COLOR_HIGH,
     VIX_COLOR_LOW,
     VIX_COLOR_MODERATE,
-    VIX_COLOR_HIGH,
+    VIX_LOW_THRESHOLD,
+    VIX_MAX_RANGE,
+    VIX_MODERATE_THRESHOLD,
+    VIX_TICKER,
 )
+from data_utils import get_store
 
-def fetch_vix_value():
-    """Fetch the latest VIX value from yfinance."""
+
+@st.cache_data(ttl=CACHE_TTL_VIX, show_spinner=False)
+def fetch_vix_value() -> float | None:
+    """Latest VIX value from Yahoo Finance; at most one request per CACHE_TTL_VIX.
+
+    A failed request (None) is cached too, so an unreachable Yahoo does not slow down every click.
+    """
     try:
-        vix = yf.Ticker(VIX_TICKER)
-        vix_data = vix.history(period="1d")
+        vix_data = yf.Ticker(VIX_TICKER).history(period="1d")
         if not vix_data.empty:
-            return round(vix_data["Close"].iloc[-1], 1)
+            return round(float(vix_data["Close"].iloc[-1]), 1)
     except Exception:
         pass
     return None
 
-def get_vix_status(vix_value):
+
+def stored_vix_close() -> tuple[float, date] | None:
+    """Last VIX close from the local price store, used when the live value is unavailable."""
+    store = get_store()
+    rows = store[store["ticker"] == VIX_TICKER]
+    if rows.empty:
+        return None
+    last = rows.loc[rows["date"].idxmax()]
+    return round(float(last["close"]), 1), last["date"].date()
+
+
+def get_vix_status(vix_value: float) -> tuple[str, str]:
     if vix_value < VIX_LOW_THRESHOLD:
         return "Low", VIX_COLOR_LOW
     if vix_value < VIX_MODERATE_THRESHOLD:
         return "Moderate", VIX_COLOR_MODERATE
     return "High", VIX_COLOR_HIGH
 
-def build_vix_figure(vix_value, vix_color):
+
+def gauge_steps() -> list[dict]:
+    """Colored bands of the gauge, built from the thresholds in config.py."""
+    return [
+        {"range": [0, VIX_LOW_THRESHOLD], "color": VIX_BAND_LOW},
+        {"range": [VIX_LOW_THRESHOLD, VIX_MODERATE_THRESHOLD], "color": VIX_BAND_MODERATE},
+        {"range": [VIX_MODERATE_THRESHOLD, VIX_MAX_RANGE], "color": VIX_BAND_HIGH},
+    ]
+
+
+def build_vix_figure(vix_value: float, vix_color: str) -> go.Figure:
     """Build the Plotly gauge figure."""
     fig = go.Figure(go.Indicator(
         mode="gauge+number",
@@ -41,11 +73,7 @@ def build_vix_figure(vix_value, vix_color):
             "bar": {"color": vix_color},
             "bgcolor": "#1f2937",
             "borderwidth": 0,
-            "steps": [
-                {"range": [0, 15], "color": "#1e5e42"},
-                {"range": [15, 25], "color": "#725d1e"},
-                {"range": [25, VIX_MAX_RANGE], "color": "#551d1d"},
-            ],
+            "steps": gauge_steps(),
         },
         domain={"x": [0, 1], "y": [0, 1]},
     ))
@@ -60,12 +88,17 @@ def build_vix_figure(vix_value, vix_color):
     return fig
 
 
-def render_vix_widget():
-    """Render the VIX widget."""
+def render_vix_widget() -> None:
+    """Render the VIX widget: live value, otherwise the last stored close."""
     vix_value = fetch_vix_value()
+    note = None
     if vix_value is None:
-        st.markdown('<div style="color: #aaa; font-size: 0.85rem;">VIX data unavailable</div>', unsafe_allow_html=True)
-        return
+        stored = stored_vix_close()
+        if stored is None:
+            st.markdown('<div style="color: #aaa; font-size: 0.85rem;">VIX data unavailable</div>', unsafe_allow_html=True)
+            return
+        vix_value, as_of = stored
+        note = f"Last close {as_of:%Y-%m-%d}"
 
     vix_status, vix_color = get_vix_status(vix_value)
     fig = build_vix_figure(vix_value, vix_color)
@@ -80,4 +113,5 @@ def render_vix_widget():
             f'<div style="text-align:center; color: {vix_color}; font-weight: 600; font-size: 0.8rem; margin-top: -8px;">{vix_status}</div>',
             unsafe_allow_html=True,
         )
-
+        if note:
+            st.caption(note)
