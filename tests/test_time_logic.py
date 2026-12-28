@@ -1,11 +1,18 @@
-from datetime import datetime
+from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 import pytest
 
 import time_logic
 from config import LOCAL_TIMEZONE
-from time_logic import get_greeting, get_market_status, get_next_change, get_now, is_market_open
+from time_logic import (
+    get_greeting,
+    get_market_status,
+    get_next_change,
+    get_now,
+    is_market_open,
+    last_completed_session,
+)
 
 TZ = ZoneInfo(LOCAL_TIMEZONE)
 WEDNESDAY = (2026, 12, 16)
@@ -138,3 +145,18 @@ def test_get_next_change_is_in_time_zone_of_now():
 
 def test_get_next_change_crypto_has_none():
     assert get_next_change("Crypto", berlin(2026, 12, 16, 16, 0)) is None
+
+
+# --- last_completed_session ---------------------------------------------------
+
+@pytest.mark.parametrize(
+    ("now", "expected"),
+    [
+        pytest.param(berlin(2026, 12, 16, 16, 0), date(2026, 12, 15), id="during_session_previous_day"),
+        pytest.param(berlin(2026, 12, 16, 22, 30), date(2026, 12, 16), id="after_close_same_day"),
+        pytest.param(berlin(2026, 12, 19, 12, 0), date(2026, 12, 18), id="saturday_friday"),
+        pytest.param(berlin(2026, 12, 28, 9, 0), date(2026, 12, 24), id="after_christmas_early_close"),
+    ],
+)
+def test_last_completed_session(now, expected):
+    assert last_completed_session(now) == expected

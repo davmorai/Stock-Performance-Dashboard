@@ -42,6 +42,7 @@ A personal stock market dashboard built with Streamlit — featuring portfolio t
 |---|---|
 | `streamlit` | UI framework |
 | `yfinance` | Market data (stocks, ETFs, VIX) |
+| `pyarrow` | Parquet file for the local price store |
 | `exchange-calendars` | Trading hours, holidays and lunch breaks per exchange |
 | `plotly` / `plotly.express` | Charts (line, treemap, gauge) |
 | `pandas` | Data handling and transformation |
@@ -63,6 +64,9 @@ A personal stock market dashboard built with Streamlit — featuring portfolio t
 ├── time_logic.py         # Greeting logic and market open/close checks
 ├── styles.py             # Custom CSS injection
 ├── browser_storage.py    # Keeps the user name in the browser (localStorage)
+├── pipeline/
+│   ├── price_store.py    # Local price store (Parquet) with incremental updates
+│   └── update_prices.py  # CLI: uv run python -m pipeline.update_prices
 ├── tests/
 │   ├── conftest.py       # Shared fixtures; blocks Yahoo Finance in tests
 │   ├── fixtures/         # Sample market data (CSV)
@@ -90,6 +94,24 @@ uv run streamlit run dashboard.py
 
 ---
 
+## Data Pipeline
+
+Daily prices are kept in a local file, `data/prices.parquet` (not committed). Updates fetch as little as possible from Yahoo Finance:
+
+- **New tickers:** full history once
+- **Known tickers:** only the missing days, plus the last 5 stored days to detect splits and dividend adjustments
+- **Split or dividend detected** (stored closes differ by more than 0.5 %): that ticker is reloaded completely
+- Unfinished trading days are not stored; the file is written atomically (temp file + rename)
+
+Update manually or from a scheduled job:
+
+```bash
+uv run python -m pipeline.update_prices                    # stored tickers + defaults (stocks, sector ETFs, VIX)
+uv run python -m pipeline.update_prices --tickers AAPL MSFT
+```
+
+---
+
 ## Testing
 
 Tests use [pytest](https://docs.pytest.org) and run completely offline: Yahoo Finance is blocked in all tests, market data comes from the CSV files in `tests/fixtures/`.
@@ -107,9 +129,11 @@ GitHub Actions runs the same tests on every push to `main` and on every pull req
 |---|---|---|
 | Data cleaning | `test_data_utils.py` | Normalization, empty columns, leading gaps, delisted tickers, market cap formatting, price loading (mocked) |
 | Technical analysis | `test_technical_analysis.py` | Indicators plausible, fixed 2-year window, `n/a` for too little history (30 / 60 / 250 rows), tickers without data left out and listed, yfinance column handling |
-| Time logic | `test_time_logic.py` | Greeting boundaries, configured time zone, no time values frozen at import, market status incl. holidays, early closes, Tokyo lunch break and DST gap weeks, next open/close |
+| Time logic | `test_time_logic.py` | Greeting boundaries, configured time zone, no time values frozen at import, last completed trading session, market status incl. holidays, early closes, Tokyo lunch break and DST gap weeks, next open/close |
 | Sector performance | `test_sectors.py` | One row per sector, performance calculation, missing ETF |
 | Sector lists | `test_stocks.py` | No ticker in more than one sector, ten tickers per sector |
+| Price store | `test_price_store.py` | New tickers, only missing days fetched, one request per start date, no request when up to date, deduplication, split detection (only affected ticker reloaded), unfinished day not stored, atomic write |
+| Update CLI | `test_update_prices_cli.py` | Given tickers, failed tickers, default ticker list |
 | User name | `test_user_name.py` | Name from the browser, default name, placeholder while loading, HTML escaping, saving, 30-character limit |
 | Dashboard | `test_dashboard.py` | Smoke test: the whole app renders without errors (mocked data); greeting and date update on rerun; exchange tooltips; TA table unchanged when the chart period changes; warning for tickers without data; ticker selection for details |
 
@@ -117,7 +141,7 @@ GitHub Actions runs the same tests on every push to `main` and on every pull req
 
 | Date | Tests | Passed | Failed | Coverage |
 |---|---|---|---|---|
-| 2026-12-28 | 94 | 94 | 0 | 86 % |
+| 2026-12-28 | 115 | 115 | 0 | 88 % |
 
 ---
 
@@ -135,6 +159,9 @@ All tuneable constants live in `config.py`:
 | `TA_MIN_ROWS` | Minimum trading days per indicator before a value is shown |
 | `VIX_LOW_THRESHOLD` | VIX below this → green (low fear) |
 | `VIX_MODERATE_THRESHOLD` | VIX below this → yellow (moderate) |
+| `PRICE_STORE_PATH` | Location of the local price store (default: `data/prices.parquet`) |
+| `SPLIT_CHECK_DAYS` | Stored days re-fetched on each update to detect adjustments (default: 5) |
+| `SPLIT_TOLERANCE` | Close difference that triggers a full reload (default: 0.5 %) |
 | `CACHE_TTL_PRICES` | Price data cache duration (default: 6h) |
 | `CACHE_TTL_SECTOR` | Sector data cache duration (default: 1h) |
 | `HORIZON_MAP` | Display name → yfinance period mapping |

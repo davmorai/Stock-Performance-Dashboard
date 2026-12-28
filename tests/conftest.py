@@ -136,3 +136,12 @@ def fake_yahoo(monkeypatch, yf_download_frame):
     monkeypatch.setattr(yf, "Tickers", FakeTickers)
     monkeypatch.setattr(yf, "Ticker", FakeTicker)
     monkeypatch.setattr(yf, "download", fake_download)
+
+
+@pytest.fixture(autouse=True)
+def temporary_price_store(tmp_path, monkeypatch):
+    """Every test gets its own empty price store; the real data/prices.parquet is never touched."""
+    from pipeline import price_store
+
+    monkeypatch.setattr(price_store, "STORE_PATH", tmp_path / "prices.parquet")
+    return price_store.STORE_PATH
