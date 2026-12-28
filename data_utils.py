@@ -1,22 +1,92 @@
+import re
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import date
+
 import pandas as pd
-import yfinance as yf
 import streamlit as st
 
-from config import CACHE_TTL_PRICES
+from pipeline import price_store
+from time_logic import get_now, last_completed_session
+
+
+# --- Price store access ---
+@st.cache_data(show_spinner=False)
+def _load_store_cached(path: str, modified: float) -> pd.DataFrame:
+    """Cached per file version: a new modification time loads the file again."""
+    return price_store.load_store(price_store.STORE_PATH)
+
+
+def get_store() -> pd.DataFrame:
+    """The local price store, read from disk only when the file has changed."""
+    path = price_store.STORE_PATH
+    modified = path.stat().st_mtime if path.exists() else 0.0
+    return _load_store_cached(str(path), modified)
+
+
+@dataclass
+class PriceStatus:
+    as_of: date | None        # last trading day in the store for the requested tickers
+    warning: str | None = None
+
+
+def ensure_prices(tickers: Iterable[str]) -> PriceStatus:
+    """Update the store for tickers that are missing or older than the last completed trading day.
+
+    Each outdated ticker is tried at most once per session and trading day, so an
+    unreachable Yahoo Finance does not slow down every click.
+    """
+    tickers = sorted(set(tickers))
+    up_to = last_completed_session(get_now())
+    stored = price_store.last_dates(get_store())
+    attempted = st.session_state.setdefault("price_update_attempted", set())
+    outdated = [t for t in tickers if stored.get(t, date.min) < up_to and (t, up_to) not in attempted]
+
+    warning = None
+    if outdated:
+        attempted.update((t, up_to) for t in outdated)
+        try:
+            with st.spinner(f"Updating prices for {len(outdated)} ticker(s)..."):
+                result = price_store.update_prices(outdated, up_to=up_to)
+            not_updated = sorted(t for t in result.failed if t in stored)
+            if not_updated:
+                warning = f"Could not update {_short_list(not_updated)} from Yahoo Finance. Showing stored data."
+        except Exception:
+            warning = "Yahoo Finance is unreachable. Showing stored data."
+
+    stored = price_store.last_dates(get_store())
+    known = [stored[t] for t in tickers if t in stored]
+    return PriceStatus(as_of=max(known) if known else None, warning=warning)
+
+
+def _short_list(items: list[str], limit: int = 5) -> str:
+    """'A, B, C' or 'A, B, C, D, E and 10 more'."""
+    if len(items) <= limit:
+        return ", ".join(items)
+    return f"{', '.join(items[:limit])} and {len(items) - limit} more"
+
+
+def period_start(period: str, end: pd.Timestamp) -> pd.Timestamp | None:
+    """First date of a yfinance-style period ("5d", "6mo", "2y", "max") ending at `end`."""
+    match = re.fullmatch(r"(\d+)(d|mo|y)", period)
+    if match is None:
+        return None  # "max"
+    n, unit = int(match[1]), match[2]
+    if unit == "d":
+        return end - pd.offsets.BDay(n - 1)   # n trading days including `end`
+    if unit == "mo":
+        return end - pd.DateOffset(months=n)
+    return end - pd.DateOffset(years=n)
 
 
 # --- Load prices ---
-@st.cache_data(show_spinner=False, ttl=CACHE_TTL_PRICES)
 def load_data(tickers: tuple, period: str) -> pd.DataFrame:
-    """
-    Load closing prices for a list of tickers.
-    Tickers are passed as a tuple because st.cache_data needs hashable arguments.
-    """
-    tickers_obj = yf.Tickers(" ".join(tickers))
-    data = tickers_obj.history(period=period)
-    if data is None:
-        raise RuntimeError("YFinance returned no data.")
-    return data["Close"]  # type: ignore
+    """Closing prices from the local store: index = date, one column per ticker."""
+    store = get_store()
+    if store.empty:
+        return pd.DataFrame(columns=list(tickers))
+    start = period_start(period, store["date"].max())
+    return price_store.read_prices(tickers, start=start, store=store)
 
 
 # --- Data handling and cleaning ---

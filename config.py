@@ -79,5 +79,4 @@ SPLIT_CHECK_DAYS = 5          # stored days re-fetched on each update to detect 
 SPLIT_TOLERANCE  = 0.005      # relative close difference (0.5 %) that triggers a full reload
 
 # --- Cache TTL ---
-CACHE_TTL_PRICES = 6 * 60 * 60   # 6 hours (price data)
 CACHE_TTL_SECTOR = 60 * 60       # 1 hour  (sector data)

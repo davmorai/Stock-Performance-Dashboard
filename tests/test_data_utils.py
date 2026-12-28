@@ -1,9 +1,20 @@
+from datetime import date
+
 import numpy as np
 import pandas as pd
 import pytest
+import streamlit as st
 
 import data_utils
-from data_utils import format_marketcap, load_data, normalized_and_clean, style_daychange
+from data_utils import (
+    ensure_prices,
+    format_marketcap,
+    load_data,
+    normalized_and_clean,
+    period_start,
+    style_daychange,
+)
+from pipeline import price_store
 
 
 def _prices(**columns) -> pd.DataFrame:
@@ -97,28 +108,123 @@ def test_style_daychange_colors_by_sign(value, color):
     assert style_daychange(value) == f"color: {color}; font-weight: bold;"
 
 
-# --- load_data (yfinance mocked) -------------------------------------------
+# --- period_start --------------------------------------------------------------
 
-class _FakeTickers:
-    def __init__(self, result):
-        self._result = result
-
-    def history(self, period):
-        return self._result
+END = pd.Timestamp("2026-12-18")  # Friday
 
 
-def test_load_data_returns_close_prices(monkeypatch, yf_download_frame):
-    frame = yf_download_frame(["AAPL", "MSFT"])
-    monkeypatch.setattr(data_utils.yf, "Tickers", lambda symbols: _FakeTickers(frame))
+@pytest.mark.parametrize(
+    ("period", "expected"),
+    [
+        ("5d", pd.Timestamp("2026-12-14")),   # 5 trading days incl. the end date
+        ("1mo", pd.Timestamp("2026-11-18")),
+        ("6mo", pd.Timestamp("2026-06-18")),
+        ("2y", pd.Timestamp("2024-12-18")),
+        ("max", None),
+    ],
+)
+def test_period_start(period, expected):
+    assert period_start(period, END) == expected
 
-    result = load_data(("AAPL", "MSFT"), "6mo")
+
+# --- load_data (from the local price store) --------------------------------------
+
+def test_load_data_returns_closes_for_period(stored_prices):
+    long = stored_prices(only=["AAPL", "MSFT"])
+
+    result = load_data(("AAPL", "MSFT"), "1mo")
 
     assert list(result.columns) == ["AAPL", "MSFT"]
-    pd.testing.assert_series_equal(result["AAPL"], frame[("Close", "AAPL")], check_names=False)
+    assert result.index.max() == long["date"].max()
+    assert result.index.min() >= long["date"].max() - pd.DateOffset(months=1)
 
 
-def test_load_data_no_data_raises(monkeypatch):
-    monkeypatch.setattr(data_utils.yf, "Tickers", lambda symbols: _FakeTickers(None))
+def test_load_data_empty_store_returns_empty_columns():
+    result = load_data(("AAPL",), "6mo")
 
-    with pytest.raises(RuntimeError, match="no data"):
-        load_data(("AAPL",), "6mo")
+    assert result.empty
+    assert list(result.columns) == ["AAPL"]
+
+
+# --- ensure_prices ---------------------------------------------------------------
+
+class _FakeUpdate:
+    def __init__(self, failed=(), raises=False):
+        self.calls, self.failed, self.raises = [], list(failed), raises
+
+    def __call__(self, tickers, up_to):
+        self.calls.append((sorted(tickers), up_to))
+        if self.raises:
+            raise ConnectionError("offline")
+        return price_store.UpdateResult(failed=self.failed)
+
+
+@pytest.fixture
+def after_last_stored_day(monkeypatch, stored_prices):
+    """Store holds sample data; 'now' is the evening after its last day, so the store is up to date."""
+    long = stored_prices(only=["AAPL", "MSFT"])
+    last = long["date"].max()
+    monkeypatch.setattr(data_utils, "last_completed_session", lambda now: last.date())
+    st.session_state.clear()
+    return last.date()
+
+
+def test_ensure_prices_up_to_date_makes_no_update(monkeypatch, after_last_stored_day):
+    update = _FakeUpdate()
+    monkeypatch.setattr(price_store, "update_prices", update)
+
+    status = ensure_prices(["AAPL", "MSFT"])
+
+    assert update.calls == []
+    assert status.as_of == after_last_stored_day
+    assert status.warning is None
+
+
+def test_ensure_prices_updates_only_missing_or_outdated(monkeypatch, after_last_stored_day):
+    update = _FakeUpdate()
+    monkeypatch.setattr(price_store, "update_prices", update)
+
+    ensure_prices(["AAPL", "NEW"])
+
+    assert update.calls == [(["NEW"], after_last_stored_day)]
+
+
+def test_ensure_prices_tries_each_ticker_once_per_session(monkeypatch, after_last_stored_day):
+    update = _FakeUpdate(failed=["NEW"])
+    monkeypatch.setattr(price_store, "update_prices", update)
+
+    ensure_prices(["NEW"])
+    ensure_prices(["NEW"])
+
+    assert len(update.calls) == 1
+
+
+def test_ensure_prices_offline_keeps_stored_data_and_warns(monkeypatch, after_last_stored_day):
+    monkeypatch.setattr(data_utils, "last_completed_session", lambda now: date(2099, 1, 2))
+    monkeypatch.setattr(price_store, "update_prices", _FakeUpdate(raises=True))
+
+    status = ensure_prices(["AAPL"])
+
+    assert status.as_of == after_last_stored_day
+    assert "unreachable" in status.warning
+
+
+def test_ensure_prices_failed_update_of_stored_ticker_warns(monkeypatch, after_last_stored_day):
+    monkeypatch.setattr(data_utils, "last_completed_session", lambda now: date(2099, 1, 2))
+    monkeypatch.setattr(price_store, "update_prices", _FakeUpdate(failed=["AAPL"]))
+
+    status = ensure_prices(["AAPL"])
+
+    assert "Could not update AAPL" in status.warning
+
+
+
+@pytest.mark.parametrize(
+    ("items", "expected"),
+    [
+        (["A", "B"], "A, B"),
+        (list("ABCDEFG"), "A, B, C, D, E and 2 more"),
+    ],
+)
+def test_short_list(items, expected):
+    assert data_utils._short_list(items) == expected

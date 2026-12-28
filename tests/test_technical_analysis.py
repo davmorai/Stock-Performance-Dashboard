@@ -133,25 +133,19 @@ def test_build_ta_table_all_tickers_without_data_returns_empty(monkeypatch, synt
     assert without_data == ["X", "Y"]
 
 
-# --- load_ohlcv_data (yfinance mocked) -------------------------------------
+# --- load_ohlcv_data (from the local price store) -----------------------------
 
-def test_load_ohlcv_data_flattens_yfinance_multiindex(monkeypatch, yf_download_frame):
-    monkeypatch.setattr(technical_analysis.yf, "download", lambda *a, **k: yf_download_frame(["TSLA"]))
+def test_load_ohlcv_data_reads_period_from_store(stored_prices):
+    long = stored_prices(only=["TSLA"])
 
-    result = load_ohlcv_data("TSLA", "1y")
+    result = load_ohlcv_data("TSLA", "1mo")
 
     assert list(result.columns) == ["Open", "High", "Low", "Close", "Volume"]
+    assert result.index.max() == long["date"].max()
+    assert result.index.min() >= long["date"].max() - pd.DateOffset(months=1)
 
 
-@pytest.mark.parametrize(
-    "download_result",
-    [
-        pytest.param(None, id="none"),
-        pytest.param(pd.DataFrame(), id="empty"),
-        pytest.param(pd.DataFrame({"Close": [1.0]}), id="missing_columns"),
-    ],
-)
-def test_load_ohlcv_data_unusable_download_returns_empty(monkeypatch, download_result):
-    monkeypatch.setattr(technical_analysis.yf, "download", lambda *a, **k: download_result)
+def test_load_ohlcv_data_unknown_ticker_returns_empty(stored_prices):
+    stored_prices(only=["TSLA"])
 
-    assert load_ohlcv_data("TSLA", "1y").empty
+    assert load_ohlcv_data("NOPE", "2y").empty

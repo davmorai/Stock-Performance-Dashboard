@@ -1,5 +1,5 @@
 """Smoke test: the whole dashboard renders offline with mocked market data."""
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -60,15 +60,17 @@ def test_dashboard_status_dots_show_next_open_or_close(fake_yahoo, monkeypatch):
     assert '<span title="Open 24/7">' in html         # Crypto
 
 
-def test_dashboard_ta_values_do_not_change_with_chart_period(fake_yahoo, monkeypatch, yf_download_frame):
+def test_dashboard_ta_values_do_not_change_with_chart_period(fake_yahoo, monkeypatch):
+    import technical_analysis
+
     ta_periods = []
+    original = technical_analysis.load_ohlcv_data
 
-    def recording_download(tickers, *args, period=None, **kwargs):
-        if isinstance(tickers, str):  # technical analysis loads one ticker at a time
-            ta_periods.append(period)
-        return yf_download_frame([tickers] if isinstance(tickers, str) else list(tickers))
+    def recording_load(ticker, period):
+        ta_periods.append(period)
+        return original(ticker, period)
 
-    monkeypatch.setattr(yf, "download", recording_download)
+    monkeypatch.setattr(technical_analysis, "load_ohlcv_data", recording_load)
     app = AppTest.from_file(str(DASHBOARD), default_timeout=60)
 
     app.run()
@@ -84,24 +86,24 @@ def test_dashboard_ta_values_do_not_change_with_chart_period(fake_yahoo, monkeyp
 
 
 @pytest.fixture
-def first_ticker_without_ta_data(fake_yahoo, monkeypatch, yf_download_frame):
-    """AAPL (first default ticker) returns no data for the technical analysis download."""
+def first_ticker_without_data(fake_yahoo, monkeypatch, yf_download_frame):
+    """Yahoo returns no prices for AAPL (first default ticker)."""
 
     def download(tickers, *args, **kwargs):
-        if tickers == "AAPL":
-            return pd.DataFrame()
-        return yf_download_frame([tickers] if isinstance(tickers, str) else list(tickers))
+        requested = [tickers] if isinstance(tickers, str) else list(tickers)
+        return yf_download_frame([t for t in requested if t != "AAPL"])
 
     monkeypatch.setattr(yf, "download", download)
 
 
-def test_dashboard_ta_ticker_without_data_is_listed_and_left_out(first_ticker_without_ta_data):
+def test_dashboard_ta_ticker_without_data_is_listed_and_left_out(first_ticker_without_data):
     app = AppTest.from_file(str(DASHBOARD), default_timeout=60)
 
     app.run()
 
     assert not app.exception
-    assert any("No price data for technical analysis: AAPL" in w.value for w in app.warning)
+    # Reported once (already when loading the chart prices), then left out everywhere
+    assert sum("AAPL" in w.value for w in app.warning) == 1
     assert "AAPL" not in app.dataframe[0].value.index
     ta_metrics = [m.value for m in app.metric][2:]
     assert ta_metrics and not any("nan" in str(v).lower() for v in ta_metrics)
@@ -126,3 +128,60 @@ def test_dashboard_ta_details_survive_removing_selected_ticker(fake_yahoo):
 
     assert not app.exception
     assert [m.value for m in app.metric][2] != "NVDA"
+
+
+# --- Local price store ------------------------------------------------------------
+
+@pytest.fixture
+def counted_yahoo(fake_yahoo, monkeypatch, yf_download_frame, stock_data):
+    """Counts Yahoo downloads; 'today' is the evening after the last sample day."""
+    import data_utils
+
+    calls = []
+
+    def download(tickers, *args, **kwargs):
+        calls.append(tickers)
+        return yf_download_frame([tickers] if isinstance(tickers, str) else list(tickers))
+
+    monkeypatch.setattr(yf, "download", download)
+    monkeypatch.setattr(data_utils, "last_completed_session", lambda now: stock_data.index.max().date())
+    return calls
+
+
+def test_dashboard_second_start_makes_no_yahoo_request(counted_yahoo):
+    AppTest.from_file(str(DASHBOARD), default_timeout=60).run()
+    assert counted_yahoo, "first start fills the store"
+    counted_yahoo.clear()
+
+    app = AppTest.from_file(str(DASHBOARD), default_timeout=60)  # new session = new start
+    app.run()
+
+    assert not app.exception
+    assert counted_yahoo == []
+
+
+def test_dashboard_shows_data_age(counted_yahoo, stock_data):
+    app = AppTest.from_file(str(DASHBOARD), default_timeout=60)
+
+    app.run()
+
+    expected = f"Daily closing prices as of {stock_data.index.max():%Y-%m-%d}"
+    assert any(c.value.startswith(expected) for c in app.caption)
+
+
+def test_dashboard_works_offline_with_existing_store(counted_yahoo, monkeypatch, stock_data):
+    import data_utils
+
+    AppTest.from_file(str(DASHBOARD), default_timeout=60).run()  # fills the store
+
+    # A new trading day has passed, but Yahoo is unreachable now
+    monkeypatch.setattr(data_utils, "last_completed_session", lambda now: date(2099, 1, 2))
+    monkeypatch.setattr(yf, "download", lambda *a, **k: pd.DataFrame())
+    app = AppTest.from_file(str(DASHBOARD), default_timeout=60)
+    app.run()
+
+    assert not app.exception
+    assert not app.error
+    assert any("Showing stored data" in w.value for w in app.warning)
+    assert any(c.value.startswith(f"Daily closing prices as of {stock_data.index.max():%Y-%m-%d}") for c in app.caption)
+    assert [m.label for m in app.metric][:2] == ["Best stock", "Worst stock"]

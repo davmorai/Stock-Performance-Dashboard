@@ -145,3 +145,34 @@ def temporary_price_store(tmp_path, monkeypatch):
 
     monkeypatch.setattr(price_store, "STORE_PATH", tmp_path / "prices.parquet")
     return price_store.STORE_PATH
+
+
+@pytest.fixture
+def stored_prices(temporary_price_store, yf_download_frame, tickers):
+    """Factory: write sample prices into the temporary store (optionally only some tickers or rows)."""
+    from pipeline.price_store import to_long, write_store_atomically
+
+    def _store(only: list[str] | None = None, until: str | None = None) -> pd.DataFrame:
+        chosen = only or tickers
+        long = to_long(yf_download_frame(chosen), chosen)
+        if until is not None:
+            long = long[long["date"] <= pd.Timestamp(until)]
+        write_store_atomically(long, temporary_price_store)
+        return long
+
+    return _store
+
+
+@pytest.fixture
+def stored_closes(temporary_price_store):
+    """Factory: write a wide table of closing prices (date x ticker) into the temporary store."""
+    from pipeline.price_store import COLUMNS, write_store_atomically
+
+    def _store(closes: pd.DataFrame) -> None:
+        long = closes.rename_axis(index="date", columns="ticker").stack().rename("close").reset_index()
+        for col in ["open", "high", "low", "volume"]:
+            long[col] = long["close"] if col != "volume" else 0.0
+        long["ticker"] = long["ticker"].astype("string")
+        write_store_atomically(long[COLUMNS], temporary_price_store)
+
+    return _store

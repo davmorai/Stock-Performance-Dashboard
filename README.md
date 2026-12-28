@@ -13,6 +13,8 @@ A personal stock market dashboard built with Streamlit — featuring portfolio t
 - Normalized performance chart (base = 1.0) for fair comparison
 - Best/worst performer metrics at a glance
 - Persistent ticker selection via URL query params
+- Prices come from a local store that only fetches missing days: fast restarts, works offline, shows the data age
+- Daily closing prices up to the last completed trading day (no intraday prices)
 
 **Market Overview**
 - Personalized greeting with editable name, stored in your browser (each browser keeps its own name)
@@ -92,16 +94,19 @@ uv sync
 uv run streamlit run dashboard.py
 ```
 
+The first start takes longer: it downloads the full price history of the selected stocks and the sector ETFs once. After that, only missing days are fetched.
+
 ---
 
 ## Data Pipeline
 
-Daily prices are kept in a local file, `data/prices.parquet` (not committed). Updates fetch as little as possible from Yahoo Finance:
+Daily prices are kept in a local file, `data/prices.parquet` (not committed). Price chart, sector heatmap and technical analysis read only from this file. On start, the app updates it if it is older than the last completed trading day; without internet it keeps working with the stored data and shows the data age. Updates fetch as little as possible from Yahoo Finance:
 
 - **New tickers:** full history once
 - **Known tickers:** only the missing days, plus the last 5 stored days to detect splits and dividend adjustments
 - **Split or dividend detected** (stored closes differ by more than 0.5 %): that ticker is reloaded completely
-- Unfinished trading days are not stored; the file is written atomically (temp file + rename)
+- Unfinished trading days are not stored, so the app shows **daily closing prices up to the last completed trading day**, no intraday prices
+- The file is written atomically (temp file + rename)
 
 Update manually or from a scheduled job:
 
@@ -127,21 +132,21 @@ GitHub Actions runs the same tests on every push to `main` and on every pull req
 
 | Area | Test file | What is tested |
 |---|---|---|
-| Data cleaning | `test_data_utils.py` | Normalization, empty columns, leading gaps, delisted tickers, market cap formatting, price loading (mocked) |
+| Data cleaning & loading | `test_data_utils.py` | Normalization, empty columns, leading gaps, delisted tickers, market cap formatting, period start dates, loading from the store, update only when outdated, one attempt per session, offline warning |
 | Technical analysis | `test_technical_analysis.py` | Indicators plausible, fixed 2-year window, `n/a` for too little history (30 / 60 / 250 rows), tickers without data left out and listed, yfinance column handling |
 | Time logic | `test_time_logic.py` | Greeting boundaries, configured time zone, no time values frozen at import, last completed trading session, market status incl. holidays, early closes, Tokyo lunch break and DST gap weeks, next open/close |
-| Sector performance | `test_sectors.py` | One row per sector, performance calculation, missing ETF |
+| Sector performance | `test_sectors.py` | One row per sector, performance over the period (from the store), missing ETF, empty store |
 | Sector lists | `test_stocks.py` | No ticker in more than one sector, ten tickers per sector |
 | Price store | `test_price_store.py` | New tickers, only missing days fetched, one request per start date, no request when up to date, deduplication, split detection (only affected ticker reloaded), unfinished day not stored, atomic write |
 | Update CLI | `test_update_prices_cli.py` | Given tickers, failed tickers, default ticker list |
 | User name | `test_user_name.py` | Name from the browser, default name, placeholder while loading, HTML escaping, saving, 30-character limit |
-| Dashboard | `test_dashboard.py` | Smoke test: the whole app renders without errors (mocked data); greeting and date update on rerun; exchange tooltips; TA table unchanged when the chart period changes; warning for tickers without data; ticker selection for details |
+| Dashboard | `test_dashboard.py` | Smoke test: the whole app renders without errors (mocked data); greeting and date update on rerun; exchange tooltips; TA table unchanged when the chart period changes; warning for tickers without data; ticker selection for details; second start without Yahoo request; works offline with stored data; data age ("Daily closing prices as of …") |
 
 ### Latest run
 
 | Date | Tests | Passed | Failed | Coverage |
 |---|---|---|---|---|
-| 2026-12-28 | 115 | 115 | 0 | 88 % |
+| 2026-12-28 | 129 | 129 | 0 | 91 % |
 
 ---
 
@@ -162,7 +167,6 @@ All tuneable constants live in `config.py`:
 | `PRICE_STORE_PATH` | Location of the local price store (default: `data/prices.parquet`) |
 | `SPLIT_CHECK_DAYS` | Stored days re-fetched on each update to detect adjustments (default: 5) |
 | `SPLIT_TOLERANCE` | Close difference that triggers a full reload (default: 0.5 %) |
-| `CACHE_TTL_PRICES` | Price data cache duration (default: 6h) |
 | `CACHE_TTL_SECTOR` | Sector data cache duration (default: 1h) |
 | `HORIZON_MAP` | Display name → yfinance period mapping |
 | `DEFAULT_HORIZON` | Period selected on start |

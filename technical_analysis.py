@@ -1,9 +1,9 @@
 import importlib
 import pandas as pd
-import yfinance as yf
-import streamlit as st
 
 from config import TA_MIN_ROWS, TA_PERIOD
+from data_utils import get_store, period_start
+from pipeline import price_store
 
 
 def _import_ta_class(module_name: str, class_name: str):
@@ -17,23 +17,14 @@ def _import_ta_class(module_name: str, class_name: str):
         ) from exc
 
 
-def _normalize_yfinance_columns(data: pd.DataFrame) -> pd.DataFrame:
-    if isinstance(data.columns, pd.MultiIndex):
-        data = data.copy()
-        data.columns = data.columns.get_level_values(0)
-    return data
-
-
-@st.cache_data(ttl=6 * 60 * 60)
 def load_ohlcv_data(ticker: str, period: str) -> pd.DataFrame:
-    """Load daily OHLCV data for one ticker."""
-    data = yf.download(ticker, period=period, interval="1d")
-    if data is None or data.empty:
+    """Daily OHLCV for one ticker from the local price store (empty if not stored)."""
+    store = get_store()
+    rows = store[store["ticker"] == ticker]
+    if rows.empty:
         return pd.DataFrame()
-    data = _normalize_yfinance_columns(data)
-    if not set(["Open", "High", "Low", "Close", "Volume"]).issubset(data.columns):
-        return pd.DataFrame()
-    return data[["Open", "High", "Low", "Close", "Volume"]]
+    start = period_start(period, rows["date"].max())
+    return price_store.read_ohlcv(ticker, start=start, store=store)
 
 
 def _ensure_series(series_or_frame):
