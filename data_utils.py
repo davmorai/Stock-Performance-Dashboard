@@ -1,30 +1,8 @@
-import os
 import pandas as pd
 import yfinance as yf
 import streamlit as st
 
-from config import NAME_FILE, DATA_DIR, CACHE_TTL_PRICES
-
-DEFAULT_NAME = "Visitor"
-
-
-# --- Load / save name ---
-def load_name() -> str:
-    """Load the name from the CSV file; falls back to 'Visitor'."""
-    if os.path.exists(NAME_FILE):
-        try:
-            df = pd.read_csv(NAME_FILE, header=None, encoding="utf-8")
-            if not df.empty:
-                return str(df.iloc[0, 0])
-        except Exception:
-            pass
-    return DEFAULT_NAME
-
-
-def save_name(name: str) -> None:
-    """Save the name to data/name.csv."""
-    os.makedirs(DATA_DIR, exist_ok=True)
-    pd.DataFrame([name]).to_csv(NAME_FILE, index=False, header=False, encoding="utf-8")
+from config import CACHE_TTL_PRICES
 
 
 # --- Load prices ---

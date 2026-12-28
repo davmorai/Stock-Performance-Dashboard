@@ -1,7 +1,7 @@
 
-# --- File paths ---
-DATA_DIR  = "data"
-NAME_FILE = "data/name.csv"
+# --- User name (stored per browser) ---
+DEFAULT_NAME    = "Visitor"
+MAX_NAME_LENGTH = 30
 
 # --- Time zone for date, greeting and market status ---
 LOCAL_TIMEZONE = "Europe/Berlin"
