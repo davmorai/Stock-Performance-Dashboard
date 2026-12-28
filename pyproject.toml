@@ -5,6 +5,7 @@ description = "Personal stock market dashboard built with Streamlit"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "exchange-calendars>=4.13.4",
     "pandas>=3.0.0,<4.0.0",
     "plotly>=6.7.0,<7.0.0",
     "streamlit>=1.57.0,<2.0.0",

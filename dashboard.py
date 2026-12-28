@@ -3,7 +3,7 @@ import pandas as pd
 import plotly.express as px
 
 from stocks import STOCKS, DEFAULT_STOCKS
-from time_logic import get_now, get_greeting, get_market_status
+from time_logic import get_now, get_greeting, get_market_status, get_next_change
 from sectors import show_top_10_dialog, get_sector_performance
 from technical_analysis import get_ta_summary_for_ticker
 from vix import render_vix_widget
@@ -86,12 +86,18 @@ with header_left:
     )
 
     # Exchange status dots
-    def dot(color: str, label: str) -> str:
-        return f'<span style="color:{color};">●</span> {label}'
+    def dot(exchange: str, is_open: bool) -> str:
+        color = COLOR_MARKET_OPEN if is_open else COLOR_MARKET_CLOSED
+        next_change = get_next_change(exchange, now)
+        if next_change is None:
+            tooltip = "Open 24/7" if is_open else ""
+        else:
+            verb = "Closes" if is_open else "Opens"
+            tooltip = f"{verb} {next_change.strftime('%a %H:%M')}"
+        return f'<span title="{tooltip}"><span style="color:{color};">●</span> {exchange}</span>'
 
     status_dots = " &nbsp;&nbsp;".join(
-        dot(COLOR_MARKET_OPEN if is_open else COLOR_MARKET_CLOSED, exchange)
-        for exchange, is_open in market_status.items()
+        dot(exchange, is_open) for exchange, is_open in market_status.items()
     )
     st.markdown(
         f'<p style="font-size:0.9rem; color:#aaa; margin:0.3rem;">{status_dots}</p>',
