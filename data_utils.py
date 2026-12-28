@@ -7,6 +7,7 @@ import pandas as pd
 import streamlit as st
 
 from pipeline import price_store
+from pipeline.download_store import download_store
 from time_logic import get_now, last_completed_session
 
 
@@ -30,6 +31,22 @@ class PriceStatus:
     warning: str | None = None
 
 
+def seed_store_from_snapshot() -> None:
+    """First start without a local store: download the daily snapshot from the `data` branch.
+
+    One file in seconds instead of the full history from Yahoo. Tried once per session;
+    if it fails, ensure_prices() simply loads everything from Yahoo as before.
+    """
+    if not get_store().empty or st.session_state.get("snapshot_attempted"):
+        return
+    st.session_state["snapshot_attempted"] = True
+    try:
+        with st.spinner("Downloading price history..."):
+            download_store()
+    except Exception:
+        pass
+
+
 def ensure_prices(tickers: Iterable[str]) -> PriceStatus:
     """Update the store for tickers that are missing or older than the last completed trading day.
 
@@ -38,6 +55,7 @@ def ensure_prices(tickers: Iterable[str]) -> PriceStatus:
     """
     tickers = sorted(set(tickers))
     up_to = last_completed_session(get_now())
+    seed_store_from_snapshot()
     stored = price_store.last_dates(get_store())
     attempted = st.session_state.setdefault("price_update_attempted", set())
     outdated = [t for t in tickers if stored.get(t, date.min) < up_to and (t, up_to) not in attempted]
