@@ -123,3 +123,32 @@ def build_ta_table(tickers: list[str]) -> tuple[pd.DataFrame, list[str]]:
     if not with_data:
         return pd.DataFrame(), without_data
     return pd.DataFrame(with_data).set_index("Ticker"), without_data
+
+
+# Display format per column; missing values are shown as "n/a"
+TA_DISPLAY_FORMATS = {
+    "RSI 14": "{:.1f}",
+    "MACD Diff": "{:.3f}",
+    "EMA 20": "{:.2f}",
+    "EMA 50": "{:.2f}",
+    "EMA 200": "{:.2f}",
+    "ATR 14": "{:.2f}",
+    "BB Width": "{:.2f}",
+}
+
+
+def format_ta_table(table: pd.DataFrame) -> pd.DataFrame:
+    """TA table as display text: numbers rounded, missing values as "n/a".
+
+    Streamlit shows missing values as "None" and ignores a Styler's na_rep,
+    so the values are formatted here instead.
+    """
+
+    def fmt(value, pattern: str) -> str:
+        return "n/a" if value is None or pd.isna(value) else pattern.format(value)
+
+    display = table.copy()
+    for column in display.columns:
+        pattern = TA_DISPLAY_FORMATS.get(column, "{}")
+        display[column] = display[column].map(lambda v, p=pattern: fmt(v, p))
+    return display

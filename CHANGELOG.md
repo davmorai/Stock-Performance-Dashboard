@@ -5,6 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/screenshots.py`: creates sharp README screenshots (overview, technical analysis, sectors) from the running app
+
+### Changed
+
+- README shows three screenshots instead of one cropped image
+
+### Fixed
+
+- Technical analysis table shows `n/a` instead of `None` for indicators without enough history
+
 ## [1.0.0] - 2026-12-28
 
 First complete release: local price store, correct market logic, full test suite and CI.

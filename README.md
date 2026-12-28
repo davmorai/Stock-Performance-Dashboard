@@ -11,7 +11,7 @@
 ![Version](https://img.shields.io/badge/version-1.0.0-blue)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-![Stock Performance Dashboard](docs/images/dashboard.png)
+![Stock Performance Dashboard: performance chart, VIX gauge and market status](docs/images/overview.png)
 
 </div>
 
@@ -19,6 +19,7 @@
 
 - [Overview](#overview)
 - [Features](#features)
+- [Screenshots](#screenshots)
 - [How it works](#how-it-works)
 - [Quickstart](#quickstart)
 - [Usage](#usage)
@@ -47,6 +48,16 @@ Prices come from Yahoo Finance but are kept in a **local price store** (a Parque
 | **Price store** | Incremental updates, split/dividend detection, atomic writes, offline mode, optional snapshot via GitHub Actions |
 
 > Prices are **daily closes up to the last completed trading day** — no intraday prices.
+
+## Screenshots
+
+**Technical analysis** — RSI, MACD, EMAs, ATR and Bollinger Band width for every selected stock, based on 2 years of daily prices.
+
+![Technical analysis table with indicator details](docs/images/technical-analysis.png)
+
+**Sector heatmap** — performance of the 11 S&P 500 sectors; click a sector to see its largest companies.
+
+![Sector performance heatmap of the S&P 500](docs/images/sectors.png)
 
 ## How it works
 
@@ -86,6 +97,7 @@ The app opens at <http://localhost:8501>. The first start downloads the price hi
 | Run the tests | `uv run pytest` |
 | Lint and format | `uv run ruff check .` · `uv run ruff format .` |
 | Measure the sector popup | `uv run python scripts/benchmark_top10.py` |
+| Refresh the README screenshots | `uv run --with playwright python scripts/screenshots.py` |
 
 ## Documentation
 
@@ -127,6 +139,7 @@ More in [docs/testing.md](docs/testing.md).
 │   └── download_store.py     # CLI: merge the published snapshot
 ├── scripts/
 │   ├── benchmark_top10.py    # Load time of the sector popup
+│   ├── screenshots.py        # README screenshots from the running app
 │   └── test_report.py        # Markdown test protocol for CI
 ├── tests/                    # pytest suite, fixtures and fakes
 ├── docs/                     # Architecture, pipeline, configuration, testing

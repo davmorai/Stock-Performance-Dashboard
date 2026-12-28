@@ -3,7 +3,13 @@ import pytest
 
 import technical_analysis
 from config import TA_PERIOD
-from technical_analysis import build_ta_table, compute_ta_indicators, get_ta_summary_for_ticker, load_ohlcv_data
+from technical_analysis import (
+    build_ta_table,
+    compute_ta_indicators,
+    format_ta_table,
+    get_ta_summary_for_ticker,
+    load_ohlcv_data,
+)
 
 INDICATOR_COLUMNS = [
     "rsi_14",
@@ -164,3 +170,20 @@ def test_load_ohlcv_data_unknown_ticker_returns_empty(stored_prices):
     stored_prices(only=["TSLA"])
 
     assert load_ohlcv_data("NOPE", "2y").empty
+
+
+# --- format_ta_table (display) -------------------------------------------------
+
+
+def test_format_ta_table_shows_missing_values_as_na():
+    table = pd.DataFrame(
+        [
+            {"Ticker": "OLD", "RSI 14": 55.04, "EMA 200": 123.456, "Trend": "Bullish"},
+            {"Ticker": "IPO", "RSI 14": 61.0, "EMA 200": None, "Trend": None},
+        ]
+    ).set_index("Ticker")
+
+    display = format_ta_table(table)
+
+    assert display.loc["OLD"].tolist() == ["55.0", "123.46", "Bullish"]
+    assert display.loc["IPO"].tolist() == ["61.0", "n/a", "n/a"]
