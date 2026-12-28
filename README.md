@@ -17,6 +17,7 @@ A personal stock market dashboard built with Streamlit — featuring portfolio t
 **Market Overview**
 - Personalized greeting with editable name (persisted to CSV)
 - Live exchange status indicators: NYSE, NASDAQ, LSE, TSE, DAX, SIX, Crypto
+- Exchange calendars respect each exchange's time zone, holidays, early closes and lunch breaks; hover a dot to see the next open or close
 - VIX fear index gauge with color-coded risk levels (Low / Moderate / High)
 
 **Technical Analysis**
@@ -39,6 +40,7 @@ A personal stock market dashboard built with Streamlit — featuring portfolio t
 |---|---|
 | `streamlit` | UI framework |
 | `yfinance` | Market data (stocks, ETFs, VIX) |
+| `exchange-calendars` | Trading hours, holidays and lunch breaks per exchange |
 | `plotly` / `plotly.express` | Charts (line, treemap, gauge) |
 | `pandas` | Data handling and transformation |
 | `ta` | Technical analysis indicators |
@@ -104,16 +106,16 @@ GitHub Actions runs the same tests on every push to `main` and on every pull req
 |---|---|---|
 | Data cleaning | `test_data_utils.py` | Normalization, empty columns, leading gaps, delisted tickers, market cap formatting, price loading (mocked) |
 | Technical analysis | `test_technical_analysis.py` | All indicators present and plausible, summary per ticker, missing data, yfinance column handling |
-| Time logic | `test_time_logic.py` | Greeting boundaries, configured time zone, market status on weekdays/weekends, no time values frozen at import |
+| Time logic | `test_time_logic.py` | Greeting boundaries, configured time zone, no time values frozen at import, market status incl. holidays, early closes, Tokyo lunch break and DST gap weeks, next open/close |
 | Sector performance | `test_sectors.py` | One row per sector, performance calculation, missing ETF |
 | Sector lists | `test_stocks.py` | No ticker in more than one sector, ten tickers per sector |
-| Dashboard | `test_dashboard.py` | Smoke test: the whole app renders without errors (mocked data); greeting and date update on rerun |
+| Dashboard | `test_dashboard.py` | Smoke test: the whole app renders without errors (mocked data); greeting and date update on rerun; exchange tooltips |
 
 ### Latest run
 
 | Date | Tests | Passed | Failed | Coverage |
 |---|---|---|---|---|
-| 2026-12-19 | 54 | 54 | 0 | 81 % |
+| 2026-12-28 | 75 | 75 | 0 | 82 % |
 
 ---
 
@@ -124,6 +126,7 @@ All tuneable constants live in `config.py`:
 | Constant | Description |
 |---|---|
 | `LOCAL_TIMEZONE` | Time zone for date, greeting and market status |
+| `EXCHANGES` | Display name → `exchange_calendars` code per exchange |
 | `VIX_LOW_THRESHOLD` | VIX below this → green (low fear) |
 | `VIX_MODERATE_THRESHOLD` | VIX below this → yellow (moderate) |
 | `CACHE_TTL_PRICES` | Price data cache duration (default: 6h) |

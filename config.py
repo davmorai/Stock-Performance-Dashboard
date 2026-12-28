@@ -6,6 +6,17 @@ NAME_FILE = "data/name.csv"
 # --- Time zone for date, greeting and market status ---
 LOCAL_TIMEZONE = "Europe/Berlin"
 
+# --- Exchanges: display name -> exchange_calendars code ---
+# Calendars include time zones, holidays, early closes and lunch breaks.
+EXCHANGES = {
+    "NYSE":   "XNYS",
+    "NASDAQ": "XNAS",
+    "LSE":    "XLON",
+    "TSE":    "XTKS",
+    "DAX":    "XETR",
+    "SIX":    "XSWX",
+}
+
 # --- VIX ---
 VIX_TICKER    = "^VIX"
 VIX_MAX_RANGE = 80

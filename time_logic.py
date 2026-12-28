@@ -1,18 +1,11 @@
 from datetime import datetime
+from functools import cache
 from zoneinfo import ZoneInfo
 
-from config import LOCAL_TIMEZONE
+import exchange_calendars as xcals
+import pandas as pd
 
-# Simplified trading hours in local time (weekdays only), as "HH:MM" strings.
-# To be replaced by exchange calendars (time zones, lunch breaks, holidays) in a later issue.
-_TRADING_HOURS = {
-    "NYSE":   ("15:30", "22:00"),
-    "NASDAQ": ("15:30", "22:00"),
-    "LSE":    ("09:30", "17:30"),
-    "TSE":    ("02:00", "08:00"),
-    "DAX":    ("09:00", "17:30"),
-    "SIX":    ("09:00", "17:30"),
-}
+from config import EXCHANGES, LOCAL_TIMEZONE
 
 
 def get_now(tz: str = LOCAL_TIMEZONE) -> datetime:
@@ -29,14 +22,54 @@ def get_greeting(now: datetime) -> str:
     return "Good evening"
 
 
+@cache
+def _get_calendar(code: str) -> xcals.ExchangeCalendar:
+    """Building a calendar is slow, so each one is created only once per process."""
+    return xcals.get_calendar(code)
+
+
+def _to_minute(now: datetime) -> pd.Timestamp:
+    """Calendars work with UTC timestamps at minute precision."""
+    return pd.Timestamp(now).tz_convert("UTC").floor("min")
+
+
+def _in_bounds(calendar: xcals.ExchangeCalendar, minute: pd.Timestamp) -> bool:
+    """Calendars cover roughly the last 20 years up to one year ahead."""
+    return calendar.first_minute <= minute <= calendar.last_minute
+
+
+def is_market_open(exchange: str, now: datetime) -> bool:
+    """True if the exchange is trading at `now` (respects holidays, early closes, lunch breaks)."""
+    calendar = _get_calendar(EXCHANGES[exchange])
+    minute = _to_minute(now)
+    if not _in_bounds(calendar, minute):
+        return False
+    return bool(calendar.is_open_on_minute(minute))
+
+
+def get_next_change(exchange: str, now: datetime) -> datetime | None:
+    """Next close if the exchange is open, otherwise next open, in the time zone of `now`.
+
+    Returns None for exchanges without a calendar (Crypto) or outside the calendar range.
+    """
+    if exchange not in EXCHANGES:
+        return None
+    calendar = _get_calendar(EXCHANGES[exchange])
+    minute = _to_minute(now)
+    if not _in_bounds(calendar, minute):
+        return None
+    try:
+        if calendar.is_open_on_minute(minute):
+            change = calendar.next_close(minute)
+        else:
+            change = calendar.next_open(minute)
+    except ValueError:  # next session lies beyond the calendar range
+        return None
+    return change.tz_convert(now.tzinfo).to_pydatetime()
+
+
 def get_market_status(now: datetime) -> dict[str, bool]:
     """Open (True) or closed (False) per exchange at the given time."""
-    is_weekday = now.weekday() < 5  # 0 = Monday, 6 = Sunday
-    time_hhmm = now.strftime("%H:%M")
-
-    status = {
-        exchange: is_weekday and opens <= time_hhmm <= closes
-        for exchange, (opens, closes) in _TRADING_HOURS.items()
-    }
+    status = {exchange: is_market_open(exchange, now) for exchange in EXCHANGES}
     status["Crypto"] = True  # Crypto trades 24/7
     return status

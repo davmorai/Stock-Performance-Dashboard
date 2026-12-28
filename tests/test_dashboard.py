@@ -69,3 +69,18 @@ def test_dashboard_greeting_updates_on_rerun_without_restart(fake_yahoo, monkeyp
 
 def _page_html(app: AppTest) -> str:
     return "\n".join(m.value for m in app.markdown)
+
+
+def test_dashboard_status_dots_show_next_open_or_close(fake_yahoo, monkeypatch):
+    import time_logic
+
+    berlin = ZoneInfo("Europe/Berlin")
+    monkeypatch.setattr(time_logic, "get_now", lambda: datetime(2026, 12, 16, 16, 0, tzinfo=berlin))
+    app = AppTest.from_file(str(DASHBOARD), default_timeout=60)
+
+    app.run()
+
+    html = _page_html(app)
+    assert '<span title="Closes Wed 22:00">' in html  # NYSE open
+    assert '<span title="Opens Thu 01:00">' in html   # TSE closed (09:00 Tokyo = 01:00 Berlin)
+    assert '<span title="Open 24/7">' in html         # Crypto
