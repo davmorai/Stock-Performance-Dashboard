@@ -34,6 +34,7 @@ def counting_ticker(monkeypatch):
 
 # --- fetch_vix_value ----------------------------------------------------------
 
+
 def test_fetch_vix_value_rounds_latest_close(counting_ticker):
     assert fetch_vix_value() == 17.3
 
@@ -60,6 +61,7 @@ def test_vix_cache_ttl_is_ten_minutes():
 
 # --- status and gauge follow config.py -------------------------------------------
 
+
 @pytest.mark.parametrize(
     ("value", "status"),
     [(14.9, "Low"), (15.0, "Moderate"), (24.9, "Moderate"), (25.0, "High")],
@@ -85,6 +87,7 @@ def test_build_vix_figure_uses_gauge_steps():
 
 # --- stored fallback --------------------------------------------------------------
 
+
 def test_stored_vix_close_returns_last_stored_value(stored_closes):
     dates = pd.bdate_range("2026-12-14", periods=3)
     stored_closes(pd.DataFrame({"^VIX": [18.0, 19.04, 21.66]}, index=dates))
@@ -97,6 +100,7 @@ def test_stored_vix_close_without_data_returns_none():
 
 
 # --- widget ------------------------------------------------------------------------
+
 
 def _render_widget():
     from vix import render_vix_widget

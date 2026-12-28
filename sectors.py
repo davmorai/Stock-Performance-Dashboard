@@ -1,12 +1,13 @@
 from concurrent.futures import ThreadPoolExecutor
 
+import pandas as pd
 import streamlit as st
 import yfinance as yf
-import pandas as pd
-from stocks import TOP_10_BY_SECTOR, SECTOR_ETFS
+
 from config import CACHE_TTL_HOLDINGS, CACHE_TTL_SECTOR, TOP_10_WORKERS
 from data_utils import format_marketcap, get_store, style_daychange
 from pipeline import price_store
+from stocks import SECTOR_ETFS, TOP_10_BY_SECTOR
 
 
 # --- Sector performance ---
@@ -117,9 +118,7 @@ def show_top_10_dialog(sector: str) -> None:
     df_display = df.copy()
     df_display["Market Cap"] = df_display["Market Cap"].apply(format_marketcap)
 
-    styled = df_display.style.format(
-        {"Weight %": "{:.1f} %", "Today %": "{:+.2f} %"}, na_rep="n/a"
-    ).map(
+    styled = df_display.style.format({"Weight %": "{:.1f} %", "Today %": "{:+.2f} %"}, na_rep="n/a").map(
         style_daychange,  # type: ignore[arg-type]
         subset=["Today %"],
     )
@@ -127,11 +126,11 @@ def show_top_10_dialog(sector: str) -> None:
     st.dataframe(
         styled,
         column_config={
-            "Ticker":     st.column_config.TextColumn("Symbol"),
-            "Company":    st.column_config.TextColumn("Name"),
-            "Weight %":   st.column_config.TextColumn("ETF weight"),
+            "Ticker": st.column_config.TextColumn("Symbol"),
+            "Company": st.column_config.TextColumn("Name"),
+            "Weight %": st.column_config.TextColumn("ETF weight"),
             "Market Cap": st.column_config.TextColumn("Market cap"),
-            "Today %":    st.column_config.TextColumn("Daily change"),
+            "Today %": st.column_config.TextColumn("Daily change"),
         },
         hide_index=True,
         width="stretch",

@@ -93,7 +93,7 @@ STOCKS = [
     "WMT",
     "XOM",
     "BIRK",
-    "SRFM"
+    "SRFM",
 ]
 # Magnificent 7 as default selection
 DEFAULT_STOCKS = ["AAPL", "MSFT", "GOOGL", "NVDA", "AMZN", "TSLA", "META"]

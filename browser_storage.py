@@ -3,6 +3,7 @@
 Uses a Streamlit custom component (v2) with a few lines of JavaScript, no extra package.
 The component renders nothing visible; it only reads and writes localStorage.
 """
+
 import streamlit as st
 
 STORAGE_KEY = "stock-performance-dashboard.name"

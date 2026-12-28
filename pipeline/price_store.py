@@ -7,6 +7,7 @@ Columns: date, ticker, open, high, low, close, volume (prices adjusted for split
 - known tickers: only the missing days, plus the last few stored days to detect adjustments
 - if those stored days changed (split or dividend adjustment), the ticker is reloaded completely
 """
+
 from __future__ import annotations
 
 import os
@@ -35,14 +36,15 @@ FetchFn = Callable[[list[str], date | None], pd.DataFrame]
 class UpdateResult:
     """What an update did; useful for logging and for messages in the app."""
 
-    fetched: list[str] = field(default_factory=list)    # tickers that got new rows
-    reloaded: list[str] = field(default_factory=list)   # full reload (new or adjusted history)
+    fetched: list[str] = field(default_factory=list)  # tickers that got new rows
+    reloaded: list[str] = field(default_factory=list)  # full reload (new or adjusted history)
     up_to_date: list[str] = field(default_factory=list)
-    failed: list[str] = field(default_factory=list)     # no data returned
+    failed: list[str] = field(default_factory=list)  # no data returned
     requests: int = 0
 
 
 # --- Reading ----------------------------------------------------------------
+
 
 def _empty_store() -> pd.DataFrame:
     df = pd.DataFrame({col: pd.Series(dtype="float64") for col in COLUMNS})
@@ -101,6 +103,7 @@ def read_ohlcv(ticker: str, start: pd.Timestamp | None = None, store: pd.DataFra
 
 # --- Fetching from Yahoo Finance ---------------------------------------------
 
+
 def fetch_from_yahoo(tickers: list[str], start: date | None) -> pd.DataFrame:
     """Daily adjusted prices for several tickers in one request, as long DataFrame."""
     kwargs = {"period": "max"} if start is None else {"start": start.isoformat()}
@@ -141,6 +144,7 @@ def to_long(raw: pd.DataFrame | None, tickers: list[str]) -> pd.DataFrame:
 
 
 # --- Updating -----------------------------------------------------------------
+
 
 def _history_was_adjusted(stored: pd.DataFrame, fetched: pd.DataFrame) -> bool:
     """True if overlapping closes differ by more than SPLIT_TOLERANCE (split/dividend adjustment)."""

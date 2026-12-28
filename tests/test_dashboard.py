@@ -1,4 +1,5 @@
 """Smoke test: the whole dashboard renders offline with mocked market data."""
+
 from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -56,8 +57,8 @@ def test_dashboard_status_dots_show_next_open_or_close(fake_yahoo, monkeypatch):
 
     html = _page_html(app)
     assert '<span title="Closes Wed 22:00">' in html  # NYSE open
-    assert '<span title="Opens Thu 01:00">' in html   # TSE closed (09:00 Tokyo = 01:00 Berlin)
-    assert '<span title="Open 24/7">' in html         # Crypto
+    assert '<span title="Opens Thu 01:00">' in html  # TSE closed (09:00 Tokyo = 01:00 Berlin)
+    assert '<span title="Open 24/7">' in html  # Crypto
 
 
 def test_dashboard_ta_values_do_not_change_with_chart_period(fake_yahoo, monkeypatch):
@@ -131,6 +132,7 @@ def test_dashboard_ta_details_survive_removing_selected_ticker(fake_yahoo):
 
 
 # --- Local price store ------------------------------------------------------------
+
 
 @pytest.fixture
 def counted_yahoo(fake_yahoo, monkeypatch, yf_download_frame, stock_data):

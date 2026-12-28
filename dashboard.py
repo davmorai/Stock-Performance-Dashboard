@@ -1,32 +1,32 @@
 import html
 
-import streamlit as st
 import pandas as pd
 import plotly.express as px
+import streamlit as st
 
-from stocks import STOCKS, DEFAULT_STOCKS, SECTOR_ETFS
-from time_logic import get_now, get_greeting, get_market_status, get_next_change
-from sectors import show_top_10_dialog, get_sector_performance
-from technical_analysis import build_ta_table
-from vix import render_vix_widget
-from styles import apply_custom_css
 from browser_storage import browser_name
+from config import (
+    COLOR_MARKET_CLOSED,
+    COLOR_MARKET_OPEN,
+    DEFAULT_HORIZON,
+    DEFAULT_NAME,
+    DEFAULT_SECTOR_PERIOD,
+    HORIZON_MAP,
+    MAX_NAME_LENGTH,
+    SECTOR_PERIOD_MAP,
+    VIX_TICKER,
+)
 from data_utils import (
     ensure_prices,
-    normalized_and_clean,
     load_data,
+    normalized_and_clean,
 )
-from config import (
-    VIX_TICKER,
-    DEFAULT_NAME,
-    MAX_NAME_LENGTH,
-    COLOR_MARKET_OPEN,
-    COLOR_MARKET_CLOSED,
-    HORIZON_MAP,
-    DEFAULT_HORIZON,
-    SECTOR_PERIOD_MAP,
-    DEFAULT_SECTOR_PERIOD,
-)
+from sectors import get_sector_performance, show_top_10_dialog
+from stocks import DEFAULT_STOCKS, SECTOR_ETFS, STOCKS
+from styles import apply_custom_css
+from technical_analysis import build_ta_table
+from time_logic import get_greeting, get_market_status, get_next_change, get_now
+from vix import render_vix_widget
 
 # Page setup
 st.set_page_config(
@@ -71,20 +71,27 @@ with header_left:
             f'<div class="greeting-container">'
             f'<span class="greeting-text">{greeting},</span>'
             f'<span class="name-text" title="{name_html}">{name_html}</span>'
-            f'</div>',
+            f"</div>",
             unsafe_allow_html=True,
             width="content",
         )
-        if not st.session_state.edit_mode and name:
-            if st.button("✎", key="edit_name", help="Edit name", type="tertiary"):
-                st.session_state.edit_mode = True
-                st.rerun()
+        if (
+            not st.session_state.edit_mode
+            and name
+            and st.button("✎", key="edit_name", help="Edit name", type="tertiary")
+        ):
+            st.session_state.edit_mode = True
+            st.rerun()
 
     if st.session_state.edit_mode:
         with st.container(horizontal=True, wrap=False, vertical_alignment="bottom", gap="small"):
             new_name = st.text_input(
-                "Name", value="" if name == DEFAULT_NAME else name, placeholder="Your name",
-                max_chars=MAX_NAME_LENGTH, label_visibility="collapsed", width=320,
+                "Name",
+                value="" if name == DEFAULT_NAME else name,
+                placeholder="Your name",
+                max_chars=MAX_NAME_LENGTH,
+                label_visibility="collapsed",
+                width=320,
             )
             if st.button("✔ Save", key="save_name"):
                 st.session_state.name_to_save = new_name.strip()
@@ -109,9 +116,7 @@ with header_left:
             tooltip = f"{verb} {next_change.strftime('%a %H:%M')}"
         return f'<span title="{tooltip}"><span style="color:{color};">●</span> {exchange}</span>'
 
-    status_dots = " &nbsp;&nbsp;".join(
-        dot(exchange, is_open) for exchange, is_open in market_status.items()
-    )
+    status_dots = " &nbsp;&nbsp;".join(dot(exchange, is_open) for exchange, is_open in market_status.items())
     st.markdown(
         f'<p style="font-size:0.9rem; color:#aaa; margin:0.3rem;">{status_dots}</p>',
         unsafe_allow_html=True,
@@ -188,8 +193,8 @@ min_val, max_val = latest_prices[0], latest_prices[-1]
 bottom_left_cell = cols[0].container(border=True, height="stretch", vertical_alignment="center")
 with bottom_left_cell:
     m_cols = st.columns(2, gap="small")
-    m_cols[0].metric("Best stock",  max_val[1], delta=f"{(max_val[0]-1)*100:.1f}%")
-    m_cols[1].metric("Worst stock", min_val[1], delta=f"{(min_val[0]-1)*100:.1f}%")
+    m_cols[0].metric("Best stock", max_val[1], delta=f"{(max_val[0] - 1) * 100:.1f}%")
+    m_cols[1].metric("Worst stock", min_val[1], delta=f"{(min_val[0] - 1) * 100:.1f}%")
 
 
 # --- Line chart comparing the stocks ---
@@ -245,8 +250,15 @@ if summary_df.empty:
 else:
     st.dataframe(
         summary_df.style.format(
-            {"RSI 14": "{:.1f}", "MACD Diff": "{:.3f}", "EMA 20": "{:.2f}", "EMA 50": "{:.2f}",
-             "EMA 200": "{:.2f}", "ATR 14": "{:.2f}", "BB Width": "{:.2f}"},
+            {
+                "RSI 14": "{:.1f}",
+                "MACD Diff": "{:.3f}",
+                "EMA 20": "{:.2f}",
+                "EMA 50": "{:.2f}",
+                "EMA 200": "{:.2f}",
+                "ATR 14": "{:.2f}",
+                "BB Width": "{:.2f}",
+            },
             na_rep="n/a",
         ),
         width="stretch",
@@ -256,10 +268,10 @@ else:
     detail_ticker = st.selectbox("Show details for", options=list(summary_df.index), key="ta_detail_ticker")
     details = summary_df.loc[detail_ticker]
     metric_cols = st.columns(4)
-    metric_cols[0].metric("Ticker",  detail_ticker)
-    metric_cols[1].metric("RSI 14",  fmt(details["RSI 14"]))
-    metric_cols[2].metric("Trend",   fmt(details["Trend"]))
-    metric_cols[3].metric("ATR 14",  fmt(details["ATR 14"]))
+    metric_cols[0].metric("Ticker", detail_ticker)
+    metric_cols[1].metric("RSI 14", fmt(details["RSI 14"]))
+    metric_cols[2].metric("Trend", fmt(details["Trend"]))
+    metric_cols[3].metric("ATR 14", fmt(details["ATR 14"]))
 
 
 # --- Sector performance ---
@@ -301,7 +313,7 @@ if not df_perf.empty:
     )
 
     clicked = (event or {}).get("selection", {}).get("points", [])
-    sector  = clicked[0].get("label") if clicked else None
+    sector = clicked[0].get("label") if clicked else None
 
     if sector and st.session_state.last_clicked_sector != sector:
         st.session_state.last_clicked_sector = sector

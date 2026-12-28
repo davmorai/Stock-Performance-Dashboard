@@ -1,8 +1,13 @@
+import threading
+import time
+
 import pandas as pd
 import pytest
+import yfinance as yf
+from streamlit.testing.v1 import AppTest
 
-from sectors import get_sector_performance
-from stocks import SECTOR_ETFS
+from sectors import get_daily_changes, get_market_caps, get_sector_performance, get_top_10_data, get_top_holdings
+from stocks import SECTOR_ETFS, TOP_10_BY_SECTOR
 
 
 def test_get_sector_performance_returns_one_row_per_sector(stored_closes, sector_close):
@@ -39,14 +44,6 @@ def test_get_sector_performance_empty_store_returns_empty():
 
 
 # --- Top 10 popup --------------------------------------------------------------------
-
-import threading
-import time
-
-import yfinance as yf
-from streamlit.testing.v1 import AppTest
-from sectors import get_daily_changes, get_market_caps, get_top_10_data, get_top_holdings
-from stocks import TOP_10_BY_SECTOR
 
 XLK_HOLDINGS = pd.DataFrame(
     {

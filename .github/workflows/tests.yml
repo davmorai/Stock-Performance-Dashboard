@@ -6,6 +6,20 @@ on:
   pull_request:
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Lint
+        run: uv run ruff check --output-format=github .
+
+      - name: Check formatting
+        run: uv run ruff format --check .
+
   test:
     runs-on: ubuntu-latest
     steps:
@@ -18,4 +32,22 @@ jobs:
         run: uv sync --locked
 
       - name: Run tests
-        run: uv run pytest --cov --cov-report=term-missing
+        run: >
+          uv run pytest
+          --junitxml=reports/junit.xml
+          --cov --cov-report=term-missing
+          --cov-report=xml:reports/coverage.xml
+          --cov-report=markdown:reports/coverage.md
+
+      - name: Test report
+        # Test protocol of this run, shown on the run's summary page
+        if: always()
+        run: uv run python scripts/test_report.py reports/junit.xml reports/coverage.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: test-reports
+          path: reports/
+          retention-days: 90

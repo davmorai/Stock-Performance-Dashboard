@@ -1,4 +1,5 @@
 """Sanity checks for the GitHub Actions workflows (they cannot run locally)."""
+
 from pathlib import Path
 
 import pytest
@@ -39,8 +40,29 @@ def test_update_data_updates_all_tickers_and_publishes_single_commit(update_data
     assert "git push --force" in runs and " data" in runs
 
 
-def test_workflows_use_same_action_versions():
-    def uses(workflow):
-        return {step["uses"] for job in workflow["jobs"].values() for step in job["steps"] if "uses" in step}
+def _uses(workflow: dict) -> dict[str, str]:
+    """Action name -> version, e.g. {"actions/checkout": "v7"}."""
+    steps = [step for job in workflow["jobs"].values() for step in job["steps"] if "uses" in step]
+    return dict(step["uses"].split("@") for step in steps)
 
-    assert uses(_load("update-data.yml")) == uses(_load("tests.yml"))
+
+def test_workflows_use_same_action_versions():
+    tests, update = _uses(_load("tests.yml")), _uses(_load("update-data.yml"))
+
+    assert {name: tests[name] for name in update} == update
+
+
+def test_tests_workflow_lints_and_reports():
+    workflow = _load("tests.yml")
+    runs = _runs(workflow)
+
+    assert set(workflow["jobs"]) == {"lint", "test"}
+    assert "ruff check" in runs and "ruff format --check" in runs
+    assert "--junitxml=reports/junit.xml" in runs
+    assert "scripts/test_report.py" in runs and "GITHUB_STEP_SUMMARY" in runs
+
+
+def test_dependabot_watches_uv_and_actions():
+    config = yaml.safe_load((WORKFLOWS.parent / "dependabot.yml").read_text(encoding="utf-8"))
+
+    assert {u["package-ecosystem"] for u in config["updates"]} == {"uv", "github-actions"}
