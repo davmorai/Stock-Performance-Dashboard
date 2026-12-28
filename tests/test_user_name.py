@@ -2,6 +2,7 @@
 
 The browser itself is simulated: `browser_storage.browser_name` is replaced by a fake.
 """
+
 from pathlib import Path
 
 import pytest

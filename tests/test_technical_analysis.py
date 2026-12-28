@@ -6,13 +6,25 @@ from config import TA_PERIOD
 from technical_analysis import build_ta_table, compute_ta_indicators, get_ta_summary_for_ticker, load_ohlcv_data
 
 INDICATOR_COLUMNS = [
-    "rsi_14", "ema_20", "ema_50", "ema_200", "sma_50",
-    "macd", "macd_signal", "macd_diff",
-    "bb_h", "bb_l", "bb_m", "bb_width", "atr_14", "obv",
+    "rsi_14",
+    "ema_20",
+    "ema_50",
+    "ema_200",
+    "sma_50",
+    "macd",
+    "macd_signal",
+    "macd_diff",
+    "bb_h",
+    "bb_l",
+    "bb_m",
+    "bb_width",
+    "atr_14",
+    "obv",
 ]
 
 
 # --- compute_ta_indicators -------------------------------------------------
+
 
 def test_compute_ta_indicators_adds_all_indicator_columns(ohlcv):
     result = compute_ta_indicators(ohlcv("NVDA"))
@@ -108,9 +120,11 @@ def test_get_ta_summary_for_ticker_without_data_returns_only_ticker(monkeypatch)
 
 # --- build_ta_table ---------------------------------------------------------
 
+
 def _load_with_gaps(synthetic_ohlcv, without_data: set[str]):
     def fake_load(ticker, period):
         return pd.DataFrame() if ticker in without_data else synthetic_ohlcv(250)
+
     return fake_load
 
 
@@ -134,6 +148,7 @@ def test_build_ta_table_all_tickers_without_data_returns_empty(monkeypatch, synt
 
 
 # --- load_ohlcv_data (from the local price store) -----------------------------
+
 
 def test_load_ohlcv_data_reads_period_from_store(stored_prices):
     long = stored_prices(only=["TSLA"])

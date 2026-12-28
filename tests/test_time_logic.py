@@ -25,6 +25,7 @@ def at(hour: int, minute: int = 0, day: tuple[int, int, int] = WEDNESDAY) -> dat
 
 # --- get_now ----------------------------------------------------------------
 
+
 def test_get_now_uses_configured_time_zone():
     assert get_now().tzinfo == ZoneInfo(LOCAL_TIMEZONE)
 
@@ -40,6 +41,7 @@ def test_module_has_no_time_values_at_import():
 
 
 # --- get_greeting -----------------------------------------------------------
+
 
 @pytest.mark.parametrize(
     ("hour", "minute", "expected"),
@@ -108,6 +110,7 @@ def test_is_market_open_outside_calendar_range_is_closed():
 
 # --- get_market_status ------------------------------------------------------
 
+
 def test_get_market_status_contains_all_exchanges():
     assert list(get_market_status(at(12))) == ["NYSE", "NASDAQ", "LSE", "TSE", "DAX", "SIX", "Crypto"]
 
@@ -123,11 +126,19 @@ def test_get_market_status_weekday_afternoon_us_and_europe_open():
 def test_get_market_status_weekend_only_crypto_open():
     status = get_market_status(berlin(2026, 12, 19, 16, 0))
 
-    assert status == {"NYSE": False, "NASDAQ": False, "LSE": False, "TSE": False,
-                      "DAX": False, "SIX": False, "Crypto": True}
+    assert status == {
+        "NYSE": False,
+        "NASDAQ": False,
+        "LSE": False,
+        "TSE": False,
+        "DAX": False,
+        "SIX": False,
+        "Crypto": True,
+    }
 
 
 # --- get_next_change --------------------------------------------------------
+
 
 def test_get_next_change_open_market_returns_next_close():
     assert get_next_change("NYSE", berlin(2026, 12, 16, 16, 0)) == berlin(2026, 12, 16, 22, 0)
@@ -148,6 +159,7 @@ def test_get_next_change_crypto_has_none():
 
 
 # --- last_completed_session ---------------------------------------------------
+
 
 @pytest.mark.parametrize(
     ("now", "expected"),

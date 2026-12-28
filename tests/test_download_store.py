@@ -1,4 +1,5 @@
 """Download of the daily snapshot from the `data` branch (GitHub is simulated)."""
+
 import io
 import urllib.request
 
@@ -14,8 +15,9 @@ from pipeline.download_store import download_store
 
 def _snapshot(last_day: str, ticker: str = "AAA") -> pd.DataFrame:
     dates = pd.bdate_range(end=last_day, periods=3)
-    df = pd.DataFrame({"date": dates, "ticker": ticker, "open": 1.0, "high": 1.0, "low": 1.0,
-                       "close": [1.0, 2.0, 3.0], "volume": 0.0})
+    df = pd.DataFrame(
+        {"date": dates, "ticker": ticker, "open": 1.0, "high": 1.0, "low": 1.0, "close": [1.0, 2.0, 3.0], "volume": 0.0}
+    )
     df["ticker"] = df["ticker"].astype("string")
     return df[price_store.COLUMNS]
 
@@ -44,6 +46,7 @@ def github(monkeypatch):
         fake = FakeGitHub(snapshot)
         monkeypatch.setattr(urllib.request, "urlopen", fake)
         return fake
+
     return _serve
 
 
@@ -111,6 +114,7 @@ def test_cli_exit_codes(github, capsys):
 
 
 # --- first app start -------------------------------------------------------------
+
 
 def test_first_start_seeds_store_once_per_session(github):
     fake = github(_snapshot("2026-12-18"))

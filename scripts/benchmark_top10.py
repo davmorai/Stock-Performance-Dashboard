@@ -4,6 +4,7 @@ Run from the repository root, once on the old and once on the new code:
     uv run python scripts/benchmark_top10.py
     uv run python scripts/benchmark_top10.py Technology Energy
 """
+
 import os
 import sys
 import time

@@ -3,6 +3,7 @@
 All tests run offline: Yahoo Finance is blocked by default, and tests that need
 market data get it from the CSV files in tests/fixtures/.
 """
+
 from pathlib import Path
 
 import numpy as np

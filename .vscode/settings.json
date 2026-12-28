@@ -1,5 +1,0 @@
-{
-    "python-envs.defaultPackageManager": "ms-python.python:pip",
-    "python.REPL.enableREPLSmartSend": false,
-    "files.eol": "\n"
-}

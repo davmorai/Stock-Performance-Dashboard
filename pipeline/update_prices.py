@@ -7,6 +7,7 @@
 Exit code 1 only if nothing could be updated (e.g. Yahoo unreachable), so a single
 delisted ticker does not make every scheduled run fail.
 """
+
 from __future__ import annotations
 
 import argparse

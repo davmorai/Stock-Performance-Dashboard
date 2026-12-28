@@ -1,7 +1,9 @@
 import streamlit as st
 
+
 def apply_custom_css():
-    st.markdown("""
+    st.markdown(
+        """
     <style>
 
     .date-text {
@@ -56,5 +58,6 @@ def apply_custom_css():
     }
 
     </style>
-    """, unsafe_allow_html=True)
- 
+    """,
+        unsafe_allow_html=True,
+    )

@@ -1,4 +1,5 @@
 import importlib
+
 import pandas as pd
 
 from config import TA_MIN_ROWS, TA_PERIOD
@@ -11,10 +12,7 @@ def _import_ta_class(module_name: str, class_name: str):
         module = importlib.import_module(module_name)
         return getattr(module, class_name)
     except ImportError as exc:
-        raise ImportError(
-            "The technical analysis package 'ta' is required. "
-            "Run: pip install ta"
-        ) from exc
+        raise ImportError("The technical analysis package 'ta' is required. Run: pip install ta") from exc
 
 
 def load_ohlcv_data(ticker: str, period: str) -> pd.DataFrame:

@@ -5,12 +5,13 @@
 Merged per ticker: whichever history is more recent wins, and tickers that only
 exist locally are kept. Missing days are fetched from Yahoo afterwards as usual.
 """
+
 from __future__ import annotations
 
 import io
 import sys
-from datetime import date
 import urllib.request
+from datetime import date
 from pathlib import Path
 
 import pandas as pd

@@ -24,6 +24,7 @@ def _prices(**columns) -> pd.DataFrame:
 
 # --- normalized_and_clean ---------------------------------------------------
 
+
 def test_normalized_and_clean_first_row_is_one(close_prices):
     normalized, removed = normalized_and_clean(close_prices)
 
@@ -86,6 +87,7 @@ def test_normalized_and_clean_only_empty_columns_returns_empty():
 
 # --- format_marketcap -------------------------------------------------------
 
+
 @pytest.mark.parametrize(
     ("value", "expected"),
     [
@@ -103,6 +105,7 @@ def test_format_marketcap_uses_matching_unit(value, expected):
 
 # --- style_daychange --------------------------------------------------------
 
+
 @pytest.mark.parametrize(("value", "color"), [(1.5, "#00C851"), ("0.2", "#00C851"), (-0.3, "#ff4444")])
 def test_style_daychange_colors_by_sign(value, color):
     assert style_daychange(value) == f"color: {color}; font-weight: bold;"
@@ -116,7 +119,7 @@ END = pd.Timestamp("2026-12-18")  # Friday
 @pytest.mark.parametrize(
     ("period", "expected"),
     [
-        ("5d", pd.Timestamp("2026-12-14")),   # 5 trading days incl. the end date
+        ("5d", pd.Timestamp("2026-12-14")),  # 5 trading days incl. the end date
         ("1mo", pd.Timestamp("2026-11-18")),
         ("6mo", pd.Timestamp("2026-06-18")),
         ("2y", pd.Timestamp("2024-12-18")),
@@ -128,6 +131,7 @@ def test_period_start(period, expected):
 
 
 # --- load_data (from the local price store) --------------------------------------
+
 
 def test_load_data_returns_closes_for_period(stored_prices):
     long = stored_prices(only=["AAPL", "MSFT"])
@@ -147,6 +151,7 @@ def test_load_data_empty_store_returns_empty_columns():
 
 
 # --- ensure_prices ---------------------------------------------------------------
+
 
 class _FakeUpdate:
     def __init__(self, failed=(), raises=False):
@@ -216,7 +221,6 @@ def test_ensure_prices_failed_update_of_stored_ticker_warns(monkeypatch, after_l
     status = ensure_prices(["AAPL"])
 
     assert "Could not update AAPL" in status.warning
-
 
 
 @pytest.mark.parametrize(

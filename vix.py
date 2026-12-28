@@ -19,6 +19,12 @@ from config import (
 )
 from data_utils import get_store
 
+_UNAVAILABLE_STYLE = "color: #aaa; font-size: 0.85rem;"
+_TITLE_STYLE = (
+    "font-size: 0.75rem; color: #aaa; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: -5px;"
+)
+_STATUS_STYLE = "text-align: center; font-weight: 600; font-size: 0.8rem; margin-top: -8px;"
+
 
 @st.cache_data(ttl=CACHE_TTL_VIX, show_spinner=False)
 def fetch_vix_value() -> float | None:
@@ -64,19 +70,21 @@ def gauge_steps() -> list[dict]:
 
 def build_vix_figure(vix_value: float, vix_color: str) -> go.Figure:
     """Build the Plotly gauge figure."""
-    fig = go.Figure(go.Indicator(
-        mode="gauge+number",
-        value=vix_value,
-        number={"font": {"color": "#ffffff", "size": 26}},
-        gauge={
-            "axis": {"range": [None, VIX_MAX_RANGE], "tickwidth": 1, "tickcolor": "#999"},
-            "bar": {"color": vix_color},
-            "bgcolor": "#1f2937",
-            "borderwidth": 0,
-            "steps": gauge_steps(),
-        },
-        domain={"x": [0, 1], "y": [0, 1]},
-    ))
+    fig = go.Figure(
+        go.Indicator(
+            mode="gauge+number",
+            value=vix_value,
+            number={"font": {"color": "#ffffff", "size": 26}},
+            gauge={
+                "axis": {"range": [None, VIX_MAX_RANGE], "tickwidth": 1, "tickcolor": "#999"},
+                "bar": {"color": vix_color},
+                "bgcolor": "#1f2937",
+                "borderwidth": 0,
+                "steps": gauge_steps(),
+            },
+            domain={"x": [0, 1], "y": [0, 1]},
+        )
+    )
 
     fig.update_layout(
         paper_bgcolor="rgba(0,0,0,0)",
@@ -95,7 +103,7 @@ def render_vix_widget() -> None:
     if vix_value is None:
         stored = stored_vix_close()
         if stored is None:
-            st.markdown('<div style="color: #aaa; font-size: 0.85rem;">VIX data unavailable</div>', unsafe_allow_html=True)
+            st.markdown(f'<div style="{_UNAVAILABLE_STYLE}">VIX data unavailable</div>', unsafe_allow_html=True)
             return
         vix_value, as_of = stored
         note = f"Last close {as_of:%Y-%m-%d}"
@@ -105,12 +113,12 @@ def render_vix_widget() -> None:
 
     with st.container(border=True):
         st.markdown(
-            '<div style="font-size: 0.75rem; color: #aaa; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: -5px;">VIX Index</div>',
+            f'<div style="{_TITLE_STYLE}">VIX Index</div>',
             unsafe_allow_html=True,
         )
         st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
         st.markdown(
-            f'<div style="text-align:center; color: {vix_color}; font-weight: 600; font-size: 0.8rem; margin-top: -8px;">{vix_status}</div>',
+            f'<div style="{_STATUS_STYLE} color: {vix_color};">{vix_status}</div>',
             unsafe_allow_html=True,
         )
         if note:

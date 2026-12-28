@@ -59,10 +59,8 @@ def get_next_change(exchange: str, now: datetime) -> datetime | None:
     if not _in_bounds(calendar, minute):
         return None
     try:
-        if calendar.is_open_on_minute(minute):
-            change = calendar.next_close(minute)
-        else:
-            change = calendar.next_open(minute)
+        is_open = calendar.is_open_on_minute(minute)
+        change = calendar.next_close(minute) if is_open else calendar.next_open(minute)
     except ValueError:  # next session lies beyond the calendar range
         return None
     return change.tz_convert(now.tzinfo).to_pydatetime()

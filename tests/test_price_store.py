@@ -2,6 +2,7 @@
 
 Yahoo Finance is replaced by FakeYahoo, which serves made-up prices and records every request.
 """
+
 from datetime import date
 
 import numpy as np
@@ -39,10 +40,19 @@ class FakeYahoo:
                 continue
             if start is not None:
                 close = close[close.index.date >= start]
-            frames.append(pd.DataFrame({
-                "date": close.index, "ticker": t, "open": close, "high": close * 1.01,
-                "low": close * 0.99, "close": close, "volume": 1_000_000.0,
-            }))
+            frames.append(
+                pd.DataFrame(
+                    {
+                        "date": close.index,
+                        "ticker": t,
+                        "open": close,
+                        "high": close * 1.01,
+                        "low": close * 0.99,
+                        "close": close,
+                        "volume": 1_000_000.0,
+                    }
+                )
+            )
         if not frames:
             return price_store._empty_store()
         df = pd.concat(frames, ignore_index=True)
@@ -62,6 +72,7 @@ def _rows(ticker: str) -> pd.DataFrame:
 
 
 # --- New tickers ---------------------------------------------------------------
+
 
 def test_new_ticker_gets_full_history_in_one_request():
     yahoo = FakeYahoo(["AAA", "BBB"])
@@ -83,6 +94,7 @@ def test_unknown_ticker_is_reported_as_failed():
 
 
 # --- Incremental updates ---------------------------------------------------------
+
 
 def test_up_to_date_store_makes_no_request():
     yahoo = FakeYahoo(["AAA", "BBB"])
@@ -139,6 +151,7 @@ def test_unfinished_trading_day_is_not_stored():
 
 # --- Split / dividend detection --------------------------------------------------
 
+
 def test_split_reloads_only_the_affected_ticker():
     yahoo = FakeYahoo(["AAA", "BBB"])
     _store_until(yahoo, ["AAA", "BBB"], date(2026, 12, 15))
@@ -165,6 +178,7 @@ def test_small_difference_below_tolerance_is_no_split():
 
 # --- Writing ---------------------------------------------------------------------
 
+
 def test_failed_fetch_leaves_existing_store_untouched():
     yahoo = FakeYahoo(["AAA"])
     _store_until(yahoo, ["AAA"], date(2026, 12, 15))
@@ -181,6 +195,7 @@ def test_failed_fetch_leaves_existing_store_untouched():
 
 
 # --- Reading ---------------------------------------------------------------------
+
 
 def test_read_prices_returns_wide_closes_with_empty_column_for_missing_ticker():
     yahoo = FakeYahoo(["AAA", "BBB"])
@@ -204,6 +219,7 @@ def test_read_ohlcv_has_capitalized_columns():
 
 
 # --- Converting yfinance output ------------------------------------------------------
+
 
 def test_to_long_converts_yfinance_multiindex(yf_download_frame):
     raw = yf_download_frame(["AAPL", "MSFT"])

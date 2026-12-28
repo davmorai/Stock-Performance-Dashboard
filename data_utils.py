@@ -27,7 +27,7 @@ def get_store() -> pd.DataFrame:
 
 @dataclass
 class PriceStatus:
-    as_of: date | None        # last trading day in the store for the requested tickers
+    as_of: date | None  # last trading day in the store for the requested tickers
     warning: str | None = None
 
 
@@ -91,7 +91,7 @@ def period_start(period: str, end: pd.Timestamp) -> pd.Timestamp | None:
         return None  # "max"
     n, unit = int(match[1]), match[2]
     if unit == "d":
-        return end - pd.offsets.BDay(n - 1)   # n trading days including `end`
+        return end - pd.offsets.BDay(n - 1)  # n trading days including `end`
     if unit == "mo":
         return end - pd.DateOffset(months=n)
     return end - pd.DateOffset(years=n)
@@ -159,9 +159,9 @@ def format_marketcap(x: float) -> str:
     if pd.isna(x):
         return "n/a"
     if x >= 1e12:
-        return f"${x/1e12:.2f}T"
+        return f"${x / 1e12:.2f}T"
     if x >= 1e9:
-        return f"${x/1e9:.2f}B"
+        return f"${x / 1e9:.2f}B"
     return f"${x:,.0f}"
 
 
