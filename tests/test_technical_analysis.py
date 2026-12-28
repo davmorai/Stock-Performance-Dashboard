@@ -3,7 +3,7 @@ import pytest
 
 import technical_analysis
 from config import TA_PERIOD
-from technical_analysis import compute_ta_indicators, get_ta_summary_for_ticker, load_ohlcv_data
+from technical_analysis import build_ta_table, compute_ta_indicators, get_ta_summary_for_ticker, load_ohlcv_data
 
 INDICATOR_COLUMNS = [
     "rsi_14", "ema_20", "ema_50", "ema_200", "sma_50",
@@ -104,6 +104,33 @@ def test_get_ta_summary_for_ticker_without_data_returns_only_ticker(monkeypatch)
     summary = get_ta_summary_for_ticker("XYZ")
 
     assert summary.to_dict() == {"Ticker": "XYZ"}
+
+
+# --- build_ta_table ---------------------------------------------------------
+
+def _load_with_gaps(synthetic_ohlcv, without_data: set[str]):
+    def fake_load(ticker, period):
+        return pd.DataFrame() if ticker in without_data else synthetic_ohlcv(250)
+    return fake_load
+
+
+def test_build_ta_table_leaves_out_tickers_without_data(monkeypatch, synthetic_ohlcv):
+    monkeypatch.setattr(technical_analysis, "load_ohlcv_data", _load_with_gaps(synthetic_ohlcv, {"BAD"}))
+
+    table, without_data = build_ta_table(["BAD", "AAA", "BBB"])
+
+    assert list(table.index) == ["AAA", "BBB"]
+    assert without_data == ["BAD"]
+    assert table.notna().all().all()
+
+
+def test_build_ta_table_all_tickers_without_data_returns_empty(monkeypatch, synthetic_ohlcv):
+    monkeypatch.setattr(technical_analysis, "load_ohlcv_data", _load_with_gaps(synthetic_ohlcv, {"X", "Y"}))
+
+    table, without_data = build_ta_table(["X", "Y"])
+
+    assert table.empty
+    assert without_data == ["X", "Y"]
 
 
 # --- load_ohlcv_data (yfinance mocked) -------------------------------------
