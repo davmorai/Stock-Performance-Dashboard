@@ -47,19 +47,47 @@ def github(monkeypatch):
     return _serve
 
 
-def test_empty_local_store_is_replaced_by_snapshot(github):
+def _store(*frames: pd.DataFrame) -> None:
+    price_store.write_store_atomically(pd.concat(frames, ignore_index=True), price_store.STORE_PATH)
+
+
+def _last_day(ticker: str) -> pd.Timestamp:
+    store = price_store.load_store()
+    return store.loc[store["ticker"] == ticker, "date"].max()
+
+
+def test_empty_local_store_gets_snapshot(github):
     github(_snapshot("2026-12-18"))
 
-    assert download_store() is True
-    assert price_store.load_store()["date"].max() == pd.Timestamp("2026-12-18")
+    assert download_store() == ["AAA"]
+    assert _last_day("AAA") == pd.Timestamp("2026-12-18")
 
 
-def test_newer_local_store_is_kept(github):
-    price_store.write_store_atomically(_snapshot("2026-12-21", "LOCAL"), price_store.STORE_PATH)
-    github(_snapshot("2026-12-18"))
+def test_tickers_only_stored_locally_are_kept(github):
+    _store(_snapshot("2026-12-18", "AAA"), _snapshot("2026-12-18", "TYPED"))
+    github(_snapshot("2026-12-21", "AAA"))
 
-    assert download_store() is False
-    assert set(price_store.load_store()["ticker"]) == {"LOCAL"}
+    assert download_store() == ["AAA"]
+    assert set(price_store.load_store()["ticker"]) == {"AAA", "TYPED"}
+    assert _last_day("AAA") == pd.Timestamp("2026-12-21")
+
+
+def test_newer_local_history_wins_per_ticker(github):
+    _store(_snapshot("2026-12-21", "AAA"), _snapshot("2026-12-15", "BBB"))
+    github(pd.concat([_snapshot("2026-12-18", "AAA"), _snapshot("2026-12-18", "BBB")], ignore_index=True))
+
+    assert download_store() == ["BBB"]
+    assert _last_day("AAA") == pd.Timestamp("2026-12-21")  # local was newer
+    assert _last_day("BBB") == pd.Timestamp("2026-12-18")  # snapshot was newer
+
+
+def test_snapshot_not_newer_leaves_file_untouched(github):
+    _store(_snapshot("2026-12-18", "AAA"))
+    modified = price_store.STORE_PATH.stat().st_mtime_ns
+    github(_snapshot("2026-12-18", "AAA"))
+
+    assert download_store() == []
+    assert price_store.STORE_PATH.stat().st_mtime_ns == modified
 
 
 def test_network_error_keeps_local_store(github):

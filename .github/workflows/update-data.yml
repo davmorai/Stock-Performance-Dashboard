@@ -1,10 +1,14 @@
 name: Update price data
 
-# Daily after US market close (22:30 UTC, Mon–Fri) and manually from the Actions tab.
+# Runs manually from the Actions tab (Actions -> Update price data -> Run workflow).
 # Publishes data/prices.parquet as a single commit on the `data` branch.
+#
+# To update automatically every weekday after US market close, add a schedule:
+#   on:
+#     schedule:
+#       - cron: "30 22 * * 1-5"
+#     workflow_dispatch:
 on:
-  schedule:
-    - cron: "30 22 * * 1-5"
   workflow_dispatch:
 
 permissions:

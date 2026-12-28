@@ -2,14 +2,14 @@
 
     uv run python -m pipeline.download_store
 
-The local store is only replaced if the snapshot is at least as recent, so local
-updates are never lost. Missing days are fetched from Yahoo afterwards as usual.
+Merged per ticker: whichever history is more recent wins, and tickers that only
+exist locally are kept. Missing days are fetched from Yahoo afterwards as usual.
 """
 from __future__ import annotations
 
 import io
-import os
 import sys
+from datetime import date
 import urllib.request
 from pathlib import Path
 
@@ -19,40 +19,51 @@ from config import DATA_BRANCH_URL
 from pipeline import price_store
 
 
-def _latest(store: pd.DataFrame) -> pd.Timestamp | None:
-    return None if store.empty else store["date"].max()
+def merge_snapshot(local: pd.DataFrame, snapshot: pd.DataFrame) -> pd.DataFrame:
+    """Per ticker, keep whichever history reaches further (local or snapshot).
+
+    Tickers that only exist locally (e.g. typed into the app) are always kept.
+    """
+    local_last = price_store.last_dates(local)
+    snapshot_last = price_store.last_dates(snapshot)
+    from_snapshot = {t for t, d in snapshot_last.items() if d >= local_last.get(t, d)}
+    merged = pd.concat(
+        [local[~local["ticker"].isin(from_snapshot)], snapshot[snapshot["ticker"].isin(from_snapshot)]],
+        ignore_index=True,
+    )
+    return merged.sort_values(["ticker", "date"]).reset_index(drop=True)[price_store.COLUMNS]
 
 
-def download_store(url: str = DATA_BRANCH_URL, path: Path | None = None, timeout: float = 30) -> bool:
-    """Replace the local store with the published snapshot if that is newer or equal.
+def download_store(url: str = DATA_BRANCH_URL, path: Path | None = None, timeout: float = 30) -> list[str]:
+    """Merge the published snapshot into the local store.
 
-    Returns True if the local store was replaced. Network errors are raised.
+    Returns the tickers taken from the snapshot (newer or not stored locally).
+    Network errors are raised; the local store is then left untouched.
     """
     path = Path(path or price_store.STORE_PATH)
     with urllib.request.urlopen(url, timeout=timeout) as response:
-        content = response.read()
-    snapshot = pd.read_parquet(io.BytesIO(content))
+        snapshot = pd.read_parquet(io.BytesIO(response.read()))
+    snapshot["ticker"] = snapshot["ticker"].astype("string")
 
-    local_latest = _latest(price_store.load_store(path))
-    snapshot_latest = _latest(snapshot)
-    if snapshot_latest is None or (local_latest is not None and snapshot_latest < local_latest):
-        return False
-
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_bytes(content)
-    os.replace(tmp, path)
-    return True
+    local = price_store.load_store(path)
+    merged = merge_snapshot(local, snapshot)
+    local_last = price_store.last_dates(local)
+    taken = sorted(t for t, d in price_store.last_dates(snapshot).items() if d > local_last.get(t, date.min))
+    if taken:
+        price_store.write_store_atomically(merged, path)
+    return taken
 
 
 def main() -> int:
     try:
-        replaced = download_store()
+        taken = download_store()
     except Exception as error:  # noqa: BLE001 - report any network or file problem
         print(f"Download failed: {error}", file=sys.stderr)
         return 1
-    print("Local price store replaced by the published snapshot." if replaced
-          else "Local price store is already newer than the published snapshot.")
+    if taken:
+        print(f"Updated {len(taken)} ticker(s) from the published snapshot.")
+    else:
+        print("Local price store is already as recent as the published snapshot.")
     return 0
 
 
