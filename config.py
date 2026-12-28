@@ -86,3 +86,5 @@ SPLIT_TOLERANCE  = 0.005      # relative close difference (0.5 %) that triggers 
 # --- Cache TTL ---
 CACHE_TTL_SECTOR = 60 * 60       # 1 hour  (sector data)
 CACHE_TTL_VIX    = 10 * 60       # 10 minutes (live VIX value)
+CACHE_TTL_HOLDINGS = 24 * 60 * 60  # 1 day (ETF top holdings and company names)
+TOP_10_WORKERS   = 5             # parallel requests for market caps in the sector popup

@@ -228,3 +228,11 @@ def test_ensure_prices_failed_update_of_stored_ticker_warns(monkeypatch, after_l
 )
 def test_short_list(items, expected):
     assert data_utils._short_list(items) == expected
+
+
+def test_format_marketcap_missing_value():
+    assert format_marketcap(float("nan")) == "n/a"
+
+
+def test_style_daychange_missing_value_is_grey():
+    assert style_daychange(float("nan")) == "color: #888;"
